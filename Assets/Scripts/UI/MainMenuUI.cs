@@ -1,0 +1,284 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace BBL
+{
+    /// <summary>
+    /// 主菜单：单人战役 / 创建局域网房间 / 加入房间 / 设置。
+    /// 全部代码构建，不依赖预制体与美术资源。
+    /// </summary>
+    public class MainMenuUI : MonoBehaviour
+    {
+        Canvas _canvas;
+        RectTransform _root;
+        RectTransform _joinPanel;
+        RectTransform _settingsPanel;
+        InputField _ipField;
+        Text _status;
+        Text _sensText;
+        Text _qualityText;
+        Text _fpsText;
+        Text _localIpText;
+        readonly List<string> _ips = new List<string>();
+
+        public static MainMenuUI Create()
+        {
+            Canvas c = UIFactory.MakeCanvas("MenuCanvas", 100);
+            MainMenuUI m = c.gameObject.AddComponent<MainMenuUI>();
+            m._canvas = c;
+            m.Build();
+            return m;
+        }
+
+        void Build()
+        {
+            const float CX = 0f;
+            _root = UIFactory.FullScreen(_canvas.GetComponent<RectTransform>(), "Bg",
+                                         new Color(0.07f, 0.08f, 0.095f, 1f)).rectTransform;
+
+            // 背景装饰条
+            UIFactory.Box(_root, "stripeA", new Color(1f, 0.55f, 0.22f, 0.9f), new Vector2(0f, 0f),
+                          new Vector2(0f, 40f), new Vector2(2000f, 4f));
+            UIFactory.Box(_root, "stripeB", new Color(0.3f, 0.55f, 0.75f, 0.9f), new Vector2(1f, 1f),
+                          new Vector2(0f, -40f), new Vector2(2000f, 4f));
+
+            UIFactory.Label(_root, "title", "BATTLEBIT  LITE", 62, new Color(0.96f, 0.96f, 0.98f),
+                            new Vector2(0f, 1f), new Vector2(0f, -110f), new Vector2(1000f, 80f), TextAnchor.MiddleCenter);
+            UIFactory.Label(_root, "sub", "低多边形战术 FPS · 单机战役 / 局域网 1v1", 22,
+                            new Color(0.65f, 0.7f, 0.78f), new Vector2(0f, 1f), new Vector2(0f, -158f),
+                            new Vector2(1000f, 34f), TextAnchor.MiddleCenter);
+
+            float y = 30f;
+            const float step = 74f;
+            Vector2 size = new Vector2(320f, 58f);
+
+            UIFactory.Btn(_root, "单人战役", new Vector2(0.5f, 0.5f), new Vector2(CX - 330f, y), size, OnSolo);
+            y -= step;
+            UIFactory.Btn(_root, "创建局域网房间", new Vector2(0.5f, 0.5f), new Vector2(CX - 330f, y), size, OnHost);
+            y -= step;
+            UIFactory.Btn(_root, "加入房间", new Vector2(0.5f, 0.5f), new Vector2(CX - 330f, y), size, OnJoinOpen);
+            y -= step;
+            UIFactory.Btn(_root, "设置", new Vector2(0.5f, 0.5f), new Vector2(CX - 330f, y), size, OnSettingsOpen);
+            y -= step;
+            UIFactory.Btn(_root, "退出", new Vector2(0.5f, 0.5f), new Vector2(CX - 330f, y), size, OnQuit);
+
+            // 右侧信息栏
+            RectTransform info = UIFactory.Rect(_root, "info", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                                                new Vector2(300f, 0f), new Vector2(420f, 420f));
+            Image ibg = info.gameObject.AddComponent<Image>();
+            ibg.color = new Color(0.11f, 0.13f, 0.16f, 0.9f);
+            ibg.raycastTarget = false;
+
+            UIFactory.Label(info, "ih", "本机信息", 24, new Color(1f, 0.72f, 0.4f),
+                            new Vector2(0.5f, 1f), new Vector2(0f, -30f), new Vector2(380f, 34f), TextAnchor.MiddleLeft);
+
+            _localIpText = UIFactory.Label(info, "ip", "", 20, new Color(0.85f, 0.9f, 0.95f),
+                                           new Vector2(0.5f, 1f), new Vector2(0f, -66f), new Vector2(380f, 120f),
+                                           TextAnchor.UpperLeft);
+            UIFactory.Label(info, "tips",
+                            "· 单人：4v4 团队死斗\n· 联机：一房两人单挑\n· 手机与 PC 可同房对战\n· 武器：8 把（步枪 / 狙 / 冲锋 / 霰弹 / 机枪 / 手枪）",
+                            17, new Color(0.62f, 0.67f, 0.73f), new Vector2(0.5f, 0f), new Vector2(0f, 78f),
+                            new Vector2(380f, 150f), TextAnchor.UpperLeft);
+
+            _status = UIFactory.Label(_root, "status", "", 20, new Color(1f, 0.55f, 0.35f),
+                                      new Vector2(0.5f, 0f), new Vector2(0f, 34f), new Vector2(1100f, 40f),
+                                      TextAnchor.MiddleCenter);
+
+            // ---- 加入房间面板 ----
+            _joinPanel = Panel("加入房间", 640f, 300f, "输入主机 IP（主机界面会显示）");
+
+            _ipField = UIFactory.TextField(_joinPanel, "192.168.1.100", new Vector2(0.5f, 0.5f),
+                                           new Vector2(0f, -10f), new Vector2(420f, 54f));
+            _ipField.text = "192.168.1.100";
+
+            UIFactory.Btn(_joinPanel, "连接", new Vector2(0.5f, 0.5f), new Vector2(-110f, -84f),
+                          new Vector2(170f, 52f), OnJoinConfirm);
+            UIFactory.Btn(_joinPanel, "取消", new Vector2(0.5f, 0.5f), new Vector2(110f, -84f),
+                          new Vector2(170f, 52f), () => _joinPanel.gameObject.SetActive(false));
+
+            // ---- 设置面板 ----
+            _settingsPanel = Panel("设置", 640f, 430f, "手感与画质");
+
+            _sensText = UIFactory.Label(_settingsPanel, "sens", "", 22, Color.white,
+                                        new Vector2(0.5f, 0.5f), new Vector2(0f, 60f), new Vector2(540f, 40f),
+                                        TextAnchor.MiddleCenter);
+            UIFactory.Btn(_settingsPanel, "-", new Vector2(0.5f, 0.5f), new Vector2(-240f, 60f),
+                          new Vector2(56f, 48f), () => ChangeSens(-0.2f));
+            UIFactory.Btn(_settingsPanel, "+", new Vector2(0.5f, 0.5f), new Vector2(240f, 60f),
+                          new Vector2(56f, 48f), () => ChangeSens(0.2f));
+
+            _qualityText = UIFactory.Label(_settingsPanel, "quality", "", 22, Color.white,
+                                           new Vector2(0.5f, 0.5f), new Vector2(0f, 0f), new Vector2(540f, 40f),
+                                           TextAnchor.MiddleCenter);
+            UIFactory.Btn(_settingsPanel, "切换画质", new Vector2(0.5f, 0.5f), new Vector2(0f, -54f),
+                          new Vector2(220f, 48f), CycleQuality);
+
+            _fpsText = UIFactory.Label(_settingsPanel, "fps", "", 22, Color.white,
+                                       new Vector2(0.5f, 0.5f), new Vector2(0f, -120f), new Vector2(540f, 40f),
+                                       TextAnchor.MiddleCenter);
+            UIFactory.Btn(_settingsPanel, "切换帧率", new Vector2(0.5f, 0.5f), new Vector2(0f, -172f),
+                          new Vector2(220f, 48f), CycleFps);
+
+            UIFactory.Btn(_settingsPanel, "完成", new Vector2(0.5f, 0.5f), new Vector2(0f, -240f),
+                          new Vector2(170f, 52f), () => { GameConfig.Save(); _settingsPanel.gameObject.SetActive(false); });
+
+            _joinPanel.gameObject.SetActive(false);
+            _settingsPanel.gameObject.SetActive(false);
+
+            RefreshTexts();
+        }
+
+        RectTransform Panel(string title, float w, float h, string subtitle)
+        {
+            RectTransform p = UIFactory.Rect(_root, "panel_" + title, new Vector2(0.5f, 0.5f),
+                                             new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(w, h));
+            Image bg = p.gameObject.AddComponent<Image>();
+            bg.color = new Color(0.09f, 0.11f, 0.14f, 0.985f);
+
+            UIFactory.Label(p, "ph", title, 34, new Color(1f, 0.72f, 0.4f), new Vector2(0.5f, 1f),
+                            new Vector2(0f, -44f), new Vector2(w - 40f, 46f), TextAnchor.MiddleCenter);
+            UIFactory.Label(p, "ps", subtitle, 18, new Color(0.6f, 0.65f, 0.72f), new Vector2(0.5f, 1f),
+                            new Vector2(0f, -86f), new Vector2(w - 40f, 32f), TextAnchor.MiddleCenter);
+            return p;
+        }
+
+        // ------------------------------------------------------------------
+        void OnSolo()
+        {
+            if (GameRoot.I == null) return;
+            GameRoot.I.StartSolo();
+        }
+
+        void OnHost()
+        {
+            if (GameRoot.I == null) return;
+            GameRoot.I.RoomName = GameConfig.PlayerName + " 的房间";
+            GameRoot.I.StartHost();
+        }
+
+        void OnJoinOpen()
+        {
+            _joinPanel.gameObject.SetActive(true);
+        }
+
+        void OnJoinConfirm()
+        {
+            if (GameRoot.I == null) return;
+            string ip = _ipField.text != null ? _ipField.text.Trim() : "";
+            if (ip.Length < 3)
+            {
+                SetStatus("请输入主机 IP");
+                return;
+            }
+            _joinPanel.gameObject.SetActive(false);
+            GameRoot.I.StartClient(ip);
+        }
+
+        void OnSettingsOpen()
+        {
+            RefreshTexts();
+            _settingsPanel.gameObject.SetActive(true);
+        }
+
+        void OnQuit()
+        {
+            if (GameRoot.I != null) GameRoot.I.QuitGame();
+        }
+
+        void ChangeSens(float delta)
+        {
+            GameConfig.Sensitivity = Mathf.Clamp(GameConfig.Sensitivity + delta, 0.4f, 8f);
+            GameConfig.Save();
+            RefreshTexts();
+        }
+
+        void CycleQuality()
+        {
+            GameConfig.QualityTier = (GameConfig.QualityTier + 1) % 3;
+            GameConfig.Save();
+            if (GameRoot.I != null) GameRoot.I.ApplyQuality();
+            RefreshTexts();
+        }
+
+        void CycleFps()
+        {
+            int[] opts = { 30, 60, 90, 120 };
+            int idx = 0;
+            for (int i = 0; i < opts.Length; i++) if (opts[i] == GameConfig.TargetFps) idx = i;
+            idx = (idx + 1) % opts.Length;
+            GameConfig.TargetFps = opts[idx];
+            GameConfig.Save();
+            if (GameRoot.I != null) GameRoot.I.ApplyQuality();
+            RefreshTexts();
+        }
+
+        void RefreshTexts()
+        {
+            if (_sensText != null)
+                _sensText.text = "鼠标 / 触屏灵敏度： " + GameConfig.Sensitivity.ToString("0.0");
+            if (_qualityText != null)
+            {
+                string q = GameConfig.QualityTier == 0 ? "低" : (GameConfig.QualityTier == 1 ? "中" : "高");
+                _qualityText.text = "画质： " + q;
+            }
+            if (_fpsText != null)
+                _fpsText.text = "目标帧率： " + GameConfig.TargetFps;
+
+            if (_localIpText != null)
+            {
+                if (_ips.Count == 0)
+                {
+                    _ips.Clear();
+                    _ips.AddRange(NetSocket.LocalIPv4());
+                }
+                string s = "";
+                for (int i = 0; i < _ips.Count; i++)
+                {
+                    s += "IP：" + _ips[i] + "  端口 " + GameConfig.DefaultPort;
+                    if (i < _ips.Count - 1) s += "\n";
+                }
+                _localIpText.text = s;
+            }
+        }
+
+        void SetStatus(string s)
+        {
+            if (_status != null) _status.text = s;
+        }
+
+        void Update()
+        {
+            if (GameRoot.I == null) return;
+
+            if (_status != null)
+            {
+                string s = GameRoot.I.LastError;
+                if (!string.IsNullOrEmpty(s)) _status.text = s;
+            }
+
+            if (Input.GetKeyDown(KeyCode.Escape))
+            {
+                if (_joinPanel.gameObject.activeSelf) _joinPanel.gameObject.SetActive(false);
+                else if (_settingsPanel.gameObject.activeSelf)
+                {
+                    _settingsPanel.gameObject.SetActive(false);
+                    GameConfig.Save();
+                }
+            }
+        }
+
+        public void Show()
+        {
+            if (_canvas != null) _canvas.gameObject.SetActive(true);
+            RefreshTexts();
+        }
+
+        public void Hide()
+        {
+            if (_joinPanel != null) _joinPanel.gameObject.SetActive(false);
+            if (_settingsPanel != null) _settingsPanel.gameObject.SetActive(false);
+            if (_canvas != null) _canvas.gameObject.SetActive(false);
+        }
+    }
+}
