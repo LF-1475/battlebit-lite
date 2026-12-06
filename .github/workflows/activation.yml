@@ -1,24 +1,43 @@
-name: Unity 激活文件（拿 .alf）
+name: 获取 Unity 激活文件（.alf）
 
 on:
   workflow_dispatch:
 
 jobs:
-  activation:
-    name: 请求激活文件
+  alf:
+    name: 生成 .alf
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+
     steps:
-      - uses: actions/checkout@v4
+      - name: 用 Unity 镜像生成 .alf
+        run: |
+          set -e
+          mkdir -p out
+          chmod 777 out
+          docker run --rm \
+            --user 1000:1000 \
+            -v "$PWD/out":/out \
+            -w /out \
+            --entrypoint /bin/bash \
+            unityci/editor:ubuntu-2019.4.40f1-android-3.2.2 -c '
+              export HOME=/home/ubuntu
+              set -x
+              ls -la /opt/unity/Editor/Unity || true
+              xvfb-run --auto-servernum --server-args="-screen 0 1280x1024x24" \
+                /opt/unity/Editor/Unity -batchmode -nographics -logFile - \
+                -createManualActivationFile -quit || true
+              echo "--- 产出的文件 ---"
+              ls -la /out
+            '
+          echo "=== 工作区 ==="
+          ls -la out
+          find out -name '*.alf' -o -name '*.alf*' | head
 
-      - name: 生成 .alf
-        uses: game-ci/unity-request-activation-file@v2
-        id: getManualLicenseFile
-        with:
-          unityVersion: 2019.4.40f1
-
-      - name: 上传 artifact
+      - name: 上传 .alf
         uses: actions/upload-artifact@v4
         with:
-          name: Unity-Activation-File
-          path: ${{ steps.getManualLicenseFile.outputs.filePath }}
+          name: Unity-Alf
+          path: out/*.alf
           if-no-files-found: error
+          retention-days: 7

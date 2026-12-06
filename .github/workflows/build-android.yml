@@ -2,8 +2,6 @@ name: 构建 Android APK
 
 on:
   workflow_dispatch:
-  push:
-    branches: [ main, master ]
 
 jobs:
   build:
@@ -35,6 +33,7 @@ jobs:
         with:
           unityVersion: 2019.4.40f1
           targetPlatform: Android
+          customImage: unityci/editor:ubuntu-2019.4.40f1-android-3.2.2
           buildMethod: BBL.EditorTools.CIBuild.PerformBuild
           allowDirtyBuild: true
 
