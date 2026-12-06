@@ -22,11 +22,26 @@ namespace BBL
             {
                 if (_font == null)
                 {
-                    _font = Resources.GetBuiltinResource<Font>("Arial.ttf");
-                    if (_font == null) _font = Font.CreateDynamicFontFromOSFont("Arial", 16);
+                    _font = TryBuiltinFont("Arial.ttf");
+                    if (_font == null) _font = TryBuiltinFont("LegacyRuntime.ttf");
+                    if (_font == null)
+                    {
+                        try
+                        {
+                            _font = Font.CreateDynamicFontFromOSFont(
+                                new string[] { "Arial", "Roboto", "Droid Sans", "Noto Sans", "Liberation Sans" }, 16);
+                        }
+                        catch (System.Exception) { }
+                    }
                 }
                 return _font;
             }
+        }
+
+        static Font TryBuiltinFont(string name)
+        {
+            try { return Resources.GetBuiltinResource<Font>(name); }
+            catch (System.Exception) { return null; }
         }
 
         // ---------------- Shader ----------------
