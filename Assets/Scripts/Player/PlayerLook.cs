@@ -17,6 +17,7 @@ namespace BBL
         public float MaxPitch = 88f;
 
         float _recoilPitch, _recoilYaw;
+        float _shake, _shakeSeed;
         public float RecoilRecoverSpeed = 9f;
 
         public Camera Cam { get; private set; }
@@ -64,8 +65,14 @@ namespace BBL
             _recoilYaw += side * 0.3f;
         }
 
+        public void AddShake(float amount)
+        {
+            _shake = Mathf.Min(1.2f, _shake + amount);
+        }
+
         public void Tick(float dt, float adsLerp)
         {
+            if (_shake > 0f) _shake = Mathf.MoveTowards(_shake, 0f, dt * 3.2f);
             float rec = RecoilRecoverSpeed * dt * (0.6f + adsLerp * 0.4f);
             _recoilPitch = Mathf.MoveTowards(_recoilPitch, 0f, rec * 1.6f);
             _recoilYaw = Mathf.MoveTowards(_recoilYaw, 0f, rec * 1.2f);
@@ -75,7 +82,18 @@ namespace BBL
         void Apply()
         {
             if (BodyRoot != null) BodyRoot.rotation = Quaternion.Euler(0f, Yaw, 0f);
-            if (HeadPivot != null) HeadPivot.localRotation = Quaternion.Euler(-(Pitch + _recoilPitch), _recoilYaw, 0f);
+            if (HeadPivot != null)
+            {
+                float sx = 0f, sy = 0f, sz = 0f;
+                if (_shake > 0.001f)
+                {
+                    _shakeSeed += 1.7f;
+                    sx = (Mathf.PerlinNoise(_shakeSeed, 0.3f) - 0.5f) * _shake * 3.2f;
+                    sy = (Mathf.PerlinNoise(0.7f, _shakeSeed) - 0.5f) * _shake * 3.2f;
+                    sz = (Mathf.PerlinNoise(_shakeSeed, _shakeSeed) - 0.5f) * _shake * 5f;
+                }
+                HeadPivot.localRotation = Quaternion.Euler(-(Pitch + _recoilPitch) + sx, _recoilYaw + sy, sz);
+            }
         }
 
         /// <summary>网络下远程玩家只能被外部写入朝向。</summary>

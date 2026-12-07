@@ -186,7 +186,10 @@ namespace BBL
             Combat.ResolveShot(Owner, eye, dir, Def, spread);
 
             if (Owner != null && Owner.Look != null && !Owner.IsBot)
+            {
                 Owner.Look.ApplyRecoil(Def.RecoilUp, Random.Range(-Def.RecoilSide, Def.RecoilSide));
+                if (Owner.IsLocal) Owner.Look.AddShake(Def.RecoilUp * 0.22f);
+            }
 
             _spread = Mathf.Min(Def.SpreadMax, _spread + Def.SpreadPerShot);
             _kick = 1f;

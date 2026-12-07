@@ -40,7 +40,10 @@ namespace BBL
                     float adsMul = Mathf.Lerp(1f, GameConfig.AdsSensitivityScale, CurrentAds());
                     float k = GameConfig.Sensitivity * 0.125f * adsMul;
                     lookX = dl.x * k * (GameConfig.InvertLookX ? -1f : 1f);
-                    lookY = dl.y * k;
+                    // 触摸向下滑 = deltaY 为正，但视角需要向下看（Pitch 增大前先取负），
+                    // 与鼠标 -mouseY 保持同一套符号
+                    lookY = -dl.y * k;
+                    if (GameConfig.InvertY) lookY = -lookY;
                     jump = Mobile.JumpHeld;
                     crouch = Mobile.CrouchHeld;
                     sprint = Mobile.SprintHeld;

@@ -33,11 +33,11 @@ namespace BBL
             _root = new GameObject("MapRoot").transform;
             _root.SetParent(transform, false);
 
-            _ground = Lib.Lit(new Color(0.29f, 0.31f, 0.26f), 0.05f);
-            _concrete = Lib.Lit(new Color(0.52f, 0.51f, 0.47f), 0.08f);
-            _metal = Lib.Lit(new Color(0.28f, 0.35f, 0.36f), 0.35f, 0.25f);
-            _wood = Lib.Lit(new Color(0.34f, 0.26f, 0.18f), 0.05f);
-            _accent = Lib.Lit(new Color(0.66f, 0.28f, 0.2f), 0.2f);
+            _ground = Lib.Lit(new Color(0.44f, 0.46f, 0.4f), 0.05f, 0f, TexLib.Ground, 6f);
+            _concrete = Lib.Lit(new Color(0.72f, 0.71f, 0.67f), 0.08f, 0f, TexLib.Concrete, 2f);
+            _metal = Lib.Lit(new Color(0.5f, 0.58f, 0.6f), 0.35f, 0.2f, TexLib.Metal, 2f);
+            _wood = Lib.Lit(new Color(0.6f, 0.46f, 0.3f), 0.05f, 0f, TexLib.Crate, 1f);
+            _accent = Lib.Lit(new Color(0.75f, 0.32f, 0.22f), 0.2f);
 
             System.Random rnd = new System.Random(seed);
 

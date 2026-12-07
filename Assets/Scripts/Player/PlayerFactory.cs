@@ -96,10 +96,11 @@ namespace BBL
                 cam.depth = 0f;
                 cam.allowHDR = false;
                 cam.allowMSAA = false;
-                cam.clearFlags = CameraClearFlags.SolidColor;
+                cam.clearFlags = RenderSettings.skybox != null ? CameraClearFlags.Skybox : CameraClearFlags.SolidColor;
                 cam.backgroundColor = new Color(0.52f, 0.6f, 0.7f);
                 cam.cullingMask = ~0;
                 camGo.AddComponent<AudioListener>();
+                camGo.AddComponent<PostFx>();
                 look.BindCamera(cam);
             }
 

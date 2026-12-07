@@ -92,13 +92,23 @@ namespace BBL
 
         public static Material Lit(Color c, float smoothness = 0.12f, float metallic = 0f)
         {
-            string k = Key(c, smoothness, metallic, 1);
+            return Lit(c, smoothness, metallic, null, 1f);
+        }
+
+        public static Material Lit(Color c, float smoothness, float metallic, Texture2D tex, float tiling)
+        {
+            string k = Key(c, smoothness, metallic, 1) + (tex != null ? "_" + tex.name + "_" + tiling.ToString("0.0") : "");
             Material m;
             if (_mats.TryGetValue(k, out m) && m != null) return m;
             m = new Material(Standard);
             if (m.HasProperty("_Color")) m.color = c;
             if (m.HasProperty("_Glossiness")) m.SetFloat("_Glossiness", smoothness);
             if (m.HasProperty("_Metallic")) m.SetFloat("_Metallic", metallic);
+            if (tex != null)
+            {
+                m.mainTexture = tex;
+                m.mainTextureScale = new Vector2(tiling, tiling);
+            }
             m.enableInstancing = true;
             _mats[k] = m;
             return m;

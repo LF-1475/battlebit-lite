@@ -57,7 +57,9 @@ namespace BBL
                           new Vector2(2f, 2f));
 
             _hitMarker = UIFactory.Box(_root, "hit", new Color(1f, 0.35f, 0.25f, 0f), new Vector2(0.5f, 0.5f),
-                                       Vector2.zero, new Vector2(26f, 26f));
+                                       Vector2.zero, new Vector2(44f, 44f));
+            _hitMarker.sprite = UITex.Ring();
+            _hitMarker.type = Image.Type.Simple;
 
             // 左下血量
             RectTransform hpPanel = UIFactory.Rect(_root, "hpPanel", new Vector2(0f, 0f), new Vector2(0f, 0f),

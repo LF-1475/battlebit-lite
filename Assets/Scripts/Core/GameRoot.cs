@@ -879,9 +879,11 @@ namespace BBL
                 go.transform.rotation = Quaternion.Euler(46f, 32f, 0f);
                 Light l = go.AddComponent<Light>();
                 l.type = LightType.Directional;
-                l.intensity = 1.05f;
+                l.intensity = 1.15f;
                 l.color = new Color(1f, 0.96f, 0.88f);
-                l.shadows = LightShadows.None;
+                l.shadows = GameConfig.QualityTier >= 1 ? LightShadows.Hard : LightShadows.None;
+                l.shadowStrength = 0.55f;
+                l.shadowBias = 0.04f;
             }
 
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
@@ -890,8 +892,22 @@ namespace BBL
             RenderSettings.fogMode = FogMode.Linear;
             RenderSettings.fogStartDistance = 90f;
             RenderSettings.fogEndDistance = 280f;
-            RenderSettings.fogColor = new Color(0.58f, 0.64f, 0.71f);
-            RenderSettings.skybox = null;
+            RenderSettings.fogColor = new Color(0.62f, 0.68f, 0.75f);
+
+            // 程序化天空盒（内置 shader，无需资源）
+            Shader skyShader = Shader.Find("Skybox/Procedural");
+            if (skyShader != null)
+            {
+                Material sky = new Material(skyShader);
+                sky.SetFloat("_SunSize", 0.045f);
+                sky.SetFloat("_SunSizeConvergence", 4f);
+                sky.SetFloat("_AtmosphereThickness", 0.9f);
+                sky.SetColor("_SkyTint", new Color(0.48f, 0.6f, 0.82f));
+                sky.SetColor("_GroundColor", new Color(0.34f, 0.33f, 0.3f));
+                sky.SetFloat("_Exposure", 1.2f);
+                RenderSettings.skybox = sky;
+            }
+            else RenderSettings.skybox = null;
         }
 
         void CreateMenuCamera()

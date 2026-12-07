@@ -57,9 +57,22 @@ namespace BBL
         public void SetHp(int hp)
         {
             hp = Mathf.Clamp(hp, 0, MaxHp);
+            bool damaged = hp < Hp;
             bool changed = hp != Hp || (hp > 0) != Alive;
             Hp = hp;
             Alive = hp > 0;
+
+            if (damaged)
+            {
+                PlayerActor self = GetComponent<PlayerActor>();
+                if (self != null && self.IsLocal)
+                {
+                    if (PostFx.I != null) PostFx.I.FlashHurt(Mathf.Clamp01((Hp <= 0 ? 0.9f : 0.55f)));
+                    if (self.Look != null) self.Look.AddShake(0.55f);
+                    Sfx.Hurt(transform.position);
+                }
+            }
+
             if (changed && OnHpChanged != null) OnHpChanged(Hp);
         }
     }
