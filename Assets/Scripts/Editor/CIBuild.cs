@@ -35,6 +35,7 @@ namespace BBL.EditorTools
             }
 
             BLSetup.ConfigureAndroid();
+            ApplySigning();
 
             if (!Directory.Exists("build")) Directory.CreateDirectory("build");
             string apkPath = "build/BattleBitLite.apk";
@@ -66,6 +67,40 @@ namespace BBL.EditorTools
             }
 
             Debug.Log("[BBL] CI 构建成功 → " + apkPath);
+        }
+
+        /// <summary>用仓库根目录的 user.keystore + 环境变量里的密码配置固定签名。</summary>
+        static void ApplySigning()
+        {
+            string root = System.IO.Path.GetFullPath(System.IO.Path.Combine(Application.dataPath, ".."));
+            string ks = System.IO.Path.Combine(root, "user.keystore");
+            string pass = System.Environment.GetEnvironmentVariable("BBL_KS_PASS");
+            string alias = System.Environment.GetEnvironmentVariable("BBL_KS_ALIAS");
+            string aliasPass = System.Environment.GetEnvironmentVariable("BBL_KS_ALIAS_PASS");
+
+            if (!System.IO.File.Exists(ks))
+            {
+                Debug.LogWarning("[BBL] 没找到 user.keystore，将使用默认 debug 签名（每次签名不同，无法覆盖安装）");
+                return;
+            }
+            if (string.IsNullOrEmpty(pass) || string.IsNullOrEmpty(alias))
+            {
+                Debug.LogWarning("[BBL] 缺少签名环境变量，跳过固定签名");
+                return;
+            }
+
+            PlayerSettings.Android.useCustomKeystore = true;
+            PlayerSettings.Android.keystoreName = ks;
+            PlayerSettings.Android.keystorePass = pass;
+            PlayerSettings.Android.keyaliasName = alias;
+            PlayerSettings.Android.keyaliasPass = string.IsNullOrEmpty(aliasPass) ? pass : aliasPass;
+
+            string run = System.Environment.GetEnvironmentVariable("GITHUB_RUN_NUMBER");
+            int code;
+            if (int.TryParse(run, out code) && code > 0)
+                PlayerSettings.Android.bundleVersionCode = code;
+
+            Debug.Log("[BBL] 固定签名已启用：alias=" + alias + " keystore=" + ks + " versionCode=" + PlayerSettings.Android.bundleVersionCode);
         }
 
         /// <summary>只做工程初始化（用于诊断）。</summary>
