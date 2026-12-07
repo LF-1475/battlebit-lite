@@ -69,25 +69,29 @@ namespace BBL.EditorTools
             Debug.Log("[BBL] CI 构建成功 → " + apkPath);
         }
 
-        /// <summary>用仓库根目录的 user.keystore + 环境变量里的密码配置固定签名。</summary>
+        /// <summary>用仓库根目录的 user.keystore + signing.txt 配置固定签名。</summary>
         static void ApplySigning()
         {
-            string root = System.IO.Path.GetFullPath(System.IO.Path.Combine(Application.dataPath, ".."));
-            string ks = System.IO.Path.Combine(root, "user.keystore");
-            string pass = System.Environment.GetEnvironmentVariable("BBL_KS_PASS");
-            string alias = System.Environment.GetEnvironmentVariable("BBL_KS_ALIAS");
-            string aliasPass = System.Environment.GetEnvironmentVariable("BBL_KS_ALIAS_PASS");
+            string root = Path.GetFullPath(Path.Combine(Application.dataPath, ".."));
+            string ks = Path.Combine(root, "user.keystore");
+            string cfg = Path.Combine(root, "signing.txt");
 
-            if (!System.IO.File.Exists(ks))
+            if (!File.Exists(ks) || !File.Exists(cfg))
             {
-                Debug.LogWarning("[BBL] 没找到 user.keystore，将使用默认 debug 签名（每次签名不同，无法覆盖安装）");
+                Debug.LogWarning("[BBL] 缺 user.keystore 或 signing.txt，将使用默认 debug 签名（每次不同，无法覆盖安装）");
                 return;
             }
-            if (string.IsNullOrEmpty(pass) || string.IsNullOrEmpty(alias))
+
+            string[] lines = File.ReadAllLines(cfg);
+            if (lines.Length < 3)
             {
-                Debug.LogWarning("[BBL] 缺少签名环境变量，跳过固定签名");
+                Debug.LogWarning("[BBL] signing.txt 行数不足，跳过固定签名");
                 return;
             }
+
+            string pass = lines[0].Trim();
+            string alias = lines[1].Trim();
+            string aliasPass = lines[2].Trim();
 
             PlayerSettings.Android.useCustomKeystore = true;
             PlayerSettings.Android.keystoreName = ks;
@@ -100,7 +104,8 @@ namespace BBL.EditorTools
             if (int.TryParse(run, out code) && code > 0)
                 PlayerSettings.Android.bundleVersionCode = code;
 
-            Debug.Log("[BBL] 固定签名已启用：alias=" + alias + " keystore=" + ks + " versionCode=" + PlayerSettings.Android.bundleVersionCode);
+            Debug.Log("[BBL] 固定签名已启用 alias=" + alias + " keystore=" + ks +
+                      " versionCode=" + PlayerSettings.Android.bundleVersionCode);
         }
 
         /// <summary>只做工程初始化（用于诊断）。</summary>
