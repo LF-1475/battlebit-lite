@@ -39,8 +39,17 @@ namespace BBL
         public void Revive()
         {
             _deathT = -1f;
+            transform.localRotation = Quaternion.identity;   // ← 关键：不清这个就会一直“半躺”
+            transform.localPosition = Vector3.zero;
             if (Torso != null) Torso.localPosition = _torsoBase;
+            if (LegL != null) LegL.localRotation = Quaternion.identity;
+            if (LegR != null) LegR.localRotation = Quaternion.identity;
+            if (ArmL != null) ArmL.localRotation = Quaternion.Euler(ArmRestX, 0f, ArmRestZ);
+            if (ArmR != null) ArmR.localRotation = Quaternion.Euler(-ArmRestX * 0.65f, 0f, -ArmRestZ);
         }
+
+        public float ArmRestX = 72f;
+        public float ArmRestZ = 8f;
 
         void Update()
         {
@@ -73,9 +82,11 @@ namespace BBL
             if (LegL != null) LegL.localRotation = Quaternion.Euler(swing, 0f, 0f);
             if (LegR != null) LegR.localRotation = Quaternion.Euler(-swing, 0f, 0f);
 
-            // 手臂反相摆动，持枪的手幅度小
-            if (ArmL != null) ArmL.localRotation = Quaternion.Euler(-swing * 0.55f, 0f, 0f);
-            if (ArmR != null) ArmR.localRotation = Quaternion.Euler(swing * 0.25f, 0f, 0f);
+            // 手臂：基础是持枪姿势，走路时小幅摆动
+            if (ArmL != null)
+                ArmL.localRotation = Quaternion.Euler(ArmRestX + swing * 0.5f, 0f, ArmRestZ);
+            if (ArmR != null)
+                ArmR.localRotation = Quaternion.Euler(-ArmRestX * 0.65f - swing * 0.2f, 0f, -ArmRestZ);
 
             // 身体上下起伏 + 呼吸
             _bobT += dt;

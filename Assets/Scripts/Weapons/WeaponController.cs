@@ -28,6 +28,7 @@ namespace BBL
         float _switchEnd;
         float _spread;
         float _kick;
+        float _reloadAnim, _switchAnim;
         bool _prevFire;
         bool _prevReload;
         bool _prevSwitch;
@@ -342,12 +343,43 @@ namespace BBL
         void UpdateViewModel()
         {
             if (_weaponRoot == null) return;
+
+            // 换弹：枪下沉 + 侧翻 + 抖动，形成“拔弹匣—上弹匣”的节奏感
+            float reloadTarget = 0f;
+            if (_reloading)
+            {
+                float total = _reloadEmpty ? Def.ReloadEmptyTime : Def.ReloadTime;
+                float t = 1f - Mathf.Clamp01((_reloadEnd - Time.time) / Mathf.Max(0.01f, total));
+                // 前 35% 下沉，中段抖动，后 25% 回位
+                if (t < 0.35f) reloadTarget = t / 0.35f;
+                else if (t < 0.75f) reloadTarget = 1f;
+                else reloadTarget = 1f - (t - 0.75f) / 0.25f;
+                reloadTarget += Mathf.Sin(t * 40f) * 0.06f * (t > 0.35f ? 1f : 0f);
+            }
+            _reloadAnim = Mathf.Lerp(_reloadAnim, reloadTarget, Time.deltaTime * 16f);
+
+            // 切枪：新枪从下方抬起
+            float switchTarget = 0f;
+            if (Time.time < _switchEnd)
+                switchTarget = Mathf.Clamp01((_switchEnd - Time.time) / Mathf.Max(0.05f, Def.SwitchTime));
+            _switchAnim = Mathf.Lerp(_switchAnim, switchTarget, Time.deltaTime * 20f);
+
             Vector3 hip = new Vector3(0.19f, -0.17f, 0.42f);
             Vector3 ads = new Vector3(0f, -0.085f, 0.33f);
             Vector3 pos = Vector3.Lerp(hip, ads, AdsLerp);
+
+            // 后坐
             pos += Vector3.back * (_kick * 0.045f);
+            // 换弹位移
+            pos += Vector3.down * (_reloadAnim * 0.22f) + Vector3.back * (_reloadAnim * 0.06f);
+            // 切枪位移
+            pos += Vector3.down * (_switchAnim * 0.34f) + Vector3.left * (_switchAnim * 0.12f);
+
             _weaponRoot.localPosition = pos;
-            _weaponRoot.localRotation = Quaternion.Euler(-_kick * 2.2f, 0f, 0f);
+            _weaponRoot.localRotation = Quaternion.Euler(
+                -_kick * 2.2f + _reloadAnim * 26f + _switchAnim * 18f,
+                _reloadAnim * 14f,
+                _reloadAnim * 22f + _switchAnim * 10f);
 
             if (Owner != null && Owner.Look != null && Owner.Look.Cam != null)
             {
