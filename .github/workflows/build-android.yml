@@ -3,11 +3,14 @@ name: 构建 Android APK
 on:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     name: Unity 2021.3.45f1 → Android
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 120
 
     steps:
       - name: 取代码
@@ -15,10 +18,11 @@ jobs:
         with:
           lfs: true
 
-      - name: 缓存 Library（第二次起快很多）
+      - name: 缓存 Library（含 IL2CPP 产物，第二次起快很多）
         uses: actions/cache@v4
         with:
-          path: Library
+          path: |
+            Library
           key: Library-Android-2021.3.45f1-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
           restore-keys: |
             Library-Android-2021.3.45f1-
@@ -36,11 +40,30 @@ jobs:
           customImage: unityci/editor:ubuntu-2021.3.45f1-android-3.2.2
           buildMethod: BBL.EditorTools.CIBuild.PerformBuild
           allowDirtyBuild: true
+          versioning: None
+          androidKeystoreName: user.keystore
+          androidKeystoreBase64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          androidKeystorePass: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+          androidKeyaliasName: ${{ secrets.ANDROID_KEYALIAS_NAME }}
+          androidKeyaliasPass: ${{ secrets.ANDROID_KEYALIAS_PASS }}
 
-      - name: 上传 APK
+      - name: 上传构建产物
         uses: actions/upload-artifact@v4
         with:
           name: BattleBitLite-APK
           path: build/BattleBitLite.apk
           if-no-files-found: error
           retention-days: 30
+
+      - name: 发布到 Release（手机可直接下载）
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: BattleBitLite build ${{ github.run_number }}
+          body: |
+            自动构建产物
+            - 引擎：Unity 2021.3.45f1
+            - 架构：arm64-v8a + armeabi-v7a
+            - 固定签名（可直接覆盖安装）
+          files: build/BattleBitLite.apk
+          make_latest: true
