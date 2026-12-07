@@ -4,8 +4,8 @@ using UnityEngine;
 namespace BBL
 {
     /// <summary>
-    /// 玩家组装工厂：完全用代码搭人体、相机、命中盒、武器挂点。
-    /// 好处是工程里不需要任何预制体资产，导入即用。
+    /// 玩家组装工厂：代码搭出更精细的低模士兵（头盔/护目镜/背心/弹匣袋/背包/护膝/靴子），
+    /// 并挂上走路动画。零美术资产，但部件数比上一版多一倍。
     /// </summary>
     public static class PlayerFactory
     {
@@ -33,13 +33,13 @@ namespace BBL
             actor.IsBot = isBot;
             actor.Simulated = simulated;
             actor.HideOwnBody = isLocal;
+            actor.NetDriven = false;
 
             PlayerMotor motor = go.AddComponent<PlayerMotor>();
             PlayerLook look = go.AddComponent<PlayerLook>();
             PlayerHealth health = go.AddComponent<PlayerHealth>();
             WeaponController weapon = go.AddComponent<WeaponController>();
 
-            // ---- 头部枢轴（俯仰） ----
             Transform headPivot = Lib.Node(go.transform, "HeadPivot", new Vector3(0f, 1.62f, 0f));
             Transform camPivot = Lib.Node(headPivot, "CameraPivot", Vector3.zero);
             Transform weaponRoot = Lib.Node(headPivot, "WeaponRoot", new Vector3(0.19f, -0.17f, 0.42f));
@@ -48,18 +48,16 @@ namespace BBL
             look.HeadPivot = headPivot;
             look.CameraPivot = camPivot;
 
-            // ---- 命中盒 ----
+            // ---------------- 命中盒 ----------------
             GameObject headBox = new GameObject("HitHead");
             headBox.transform.SetParent(headPivot, false);
             headBox.transform.localPosition = new Vector3(0f, 0.07f, 0f);
             headBox.layer = Layers.Hitbox;
             SphereCollider sc = headBox.AddComponent<SphereCollider>();
             sc.radius = 0.17f;
-            sc.isTrigger = false;
             Hitbox hbHead = headBox.AddComponent<Hitbox>();
             hbHead.Owner = actor;
             hbHead.Part = BodyPart.Head;
-            hbHead.Multiplier = 1f;
 
             GameObject chestBox = new GameObject("HitChest");
             chestBox.transform.SetParent(go.transform, false);
@@ -80,13 +78,13 @@ namespace BBL
             Hitbox hbLeg = legBox.AddComponent<Hitbox>();
             hbLeg.Owner = actor;
             hbLeg.Part = BodyPart.Limb;
-            hbLeg.Multiplier = 0.85f;
 
-            // ---- 外观 ----
+            // ---------------- 外观 ----------------
             List<Renderer> visuals = new List<Renderer>();
-            BuildBody(go.transform, team, visuals);
+            PlayerVisual visual = BuildBody(go.transform, team, visuals);
+            visual.Owner = actor;
 
-            // ---- 相机（仅本地） ----
+            // ---------------- 相机 ----------------
             if (isLocal)
             {
                 GameObject camGo = new GameObject("FpsCamera");
@@ -106,47 +104,118 @@ namespace BBL
             }
 
             actor.Bind(motor, look, health, weapon, headPivot, weaponRoot, visuals.ToArray());
+            actor.Visual = visual;
             look.Init(yaw, 0f);
             weapon.Init(actor, primary, secondary);
 
-            actor.SetVisible(isLocal ? true : true);
+            actor.SetVisible(true);
             return actor;
         }
 
-        static void BuildBody(Transform root, int team, List<Renderer> visuals)
+        // ==================================================================
+        static PlayerVisual BuildBody(Transform root, int team, List<Renderer> visuals)
         {
-            Color uniform = team == 0
-                ? new Color(0.26f, 0.33f, 0.45f)
-                : new Color(0.42f, 0.3f, 0.24f);
-            Color gear = team == 0
-                ? new Color(0.17f, 0.2f, 0.27f)
-                : new Color(0.24f, 0.19f, 0.16f);
-            Color skin = new Color(0.55f, 0.44f, 0.36f);
+            Color uniform = team == 0 ? new Color(0.25f, 0.32f, 0.43f) : new Color(0.42f, 0.3f, 0.24f);
+            Color pants = team == 0 ? new Color(0.2f, 0.26f, 0.35f) : new Color(0.34f, 0.25f, 0.2f);
+            Color gear = new Color(0.17f, 0.19f, 0.21f);
+            Color gear2 = new Color(0.23f, 0.24f, 0.22f);
+            Color boot = new Color(0.1f, 0.1f, 0.11f);
+            Color skin = new Color(0.62f, 0.49f, 0.4f);
+            Color lens = new Color(0.14f, 0.3f, 0.34f);
+            Color accent = team == 0 ? new Color(0.35f, 0.62f, 0.85f) : new Color(0.9f, 0.4f, 0.28f);
 
-            Material mUniform = Lib.Lit(uniform, 0.1f);
-            Material mGear = Lib.Lit(gear, 0.15f, 0.1f);
+            Material mUni = Lib.Lit(uniform, 0.08f);
+            Material mPants = Lib.Lit(pants, 0.06f);
+            Material mGear = Lib.Lit(gear, 0.22f, 0.15f);
+            Material mGear2 = Lib.Lit(gear2, 0.12f);
+            Material mBoot = Lib.Lit(boot, 0.3f, 0.1f);
             Material mSkin = Lib.Lit(skin, 0.05f);
+            Material mLens = Lib.Lit(lens, 0.85f, 0.6f);
+            Material mAccent = Lib.Lit(accent, 0.3f);
 
-            AddVisual(root, "Torso", new Vector3(0f, 1.16f, 0f), new Vector3(0.5f, 0.62f, 0.3f), mUniform, visuals);
-            AddVisual(root, "Vest", new Vector3(0f, 1.18f, 0.02f), new Vector3(0.54f, 0.42f, 0.34f), mGear, visuals);
-            AddVisual(root, "Hip", new Vector3(0f, 0.86f, 0f), new Vector3(0.44f, 0.2f, 0.28f), mGear, visuals);
-            AddVisual(root, "LegL", new Vector3(-0.12f, 0.44f, 0f), new Vector3(0.17f, 0.86f, 0.22f), mGear, visuals);
-            AddVisual(root, "LegR", new Vector3(0.12f, 0.44f, 0f), new Vector3(0.17f, 0.86f, 0.22f), mGear, visuals);
-            AddVisual(root, "ArmL", new Vector3(-0.31f, 1.14f, 0.04f), new Vector3(0.14f, 0.52f, 0.16f), mUniform, visuals);
-            AddVisual(root, "ArmR", new Vector3(0.31f, 1.14f, 0.04f), new Vector3(0.14f, 0.52f, 0.16f), mUniform, visuals);
+            Transform visualRoot = Lib.Node(root, "Visual", Vector3.zero);
+            PlayerVisual visual = visualRoot.gameObject.AddComponent<PlayerVisual>();
 
-            GameObject head = AddVisual(root, "Head", new Vector3(0f, 1.68f, 0f), new Vector3(0.24f, 0.26f, 0.24f), mSkin, visuals);
-            AddVisual(head.transform, "Helmet", new Vector3(0f, 0.06f, 0f), new Vector3(1.12f, 0.6f, 1.12f), mGear, visuals);
-            AddVisual(head.transform, "Visor", new Vector3(0f, 0f, 0.52f), new Vector3(0.8f, 0.35f, 0.08f), Lib.Lit(new Color(0.1f, 0.12f, 0.14f), 0.6f, 0.3f), visuals);
+            // ---------- 腿（pivot 在髋部，向下延伸）----------
+            Transform legL = Lib.Node(visualRoot, "LegL", new Vector3(-0.13f, 0.92f, 0f));
+            Transform legR = Lib.Node(visualRoot, "LegR", new Vector3(0.13f, 0.92f, 0f));
+            BuildLeg(legL, mPants, mGear2, mBoot, visuals, "L");
+            BuildLeg(legR, mPants, mGear2, mBoot, visuals, "R");
+
+            // ---------- 躯干（PlayerVisual 控制起伏）----------
+            Transform torso = Lib.Node(visualRoot, "Torso", new Vector3(0f, 1.16f, 0f));
+
+            Add(torso, "Chest", new Vector3(0f, 0f, 0f), new Vector3(0.46f, 0.56f, 0.28f), mUni, visuals);
+            // 战术背心
+            Add(torso, "Vest", new Vector3(0f, 0.02f, 0.02f), new Vector3(0.5f, 0.4f, 0.33f), mGear, visuals);
+            // 弹匣袋
+            Add(torso, "PouchL", new Vector3(-0.13f, -0.1f, 0.18f), new Vector3(0.1f, 0.13f, 0.05f), mGear2, visuals);
+            Add(torso, "PouchC", new Vector3(0f, -0.1f, 0.18f), new Vector3(0.1f, 0.13f, 0.05f), mGear2, visuals);
+            Add(torso, "PouchR", new Vector3(0.13f, -0.1f, 0.18f), new Vector3(0.1f, 0.13f, 0.05f), mGear2, visuals);
+            // 肩带
+            Add(torso, "StrapL", new Vector3(-0.14f, 0.16f, 0.15f), new Vector3(0.07f, 0.2f, 0.03f), mGear2, visuals);
+            Add(torso, "StrapR", new Vector3(0.14f, 0.16f, 0.15f), new Vector3(0.07f, 0.2f, 0.03f), mGear2, visuals);
+            // 背包
+            Add(torso, "Pack", new Vector3(0f, 0.04f, -0.24f), new Vector3(0.34f, 0.4f, 0.16f), mGear2, visuals);
+            Add(torso, "PackTop", new Vector3(0f, 0.26f, -0.23f), new Vector3(0.3f, 0.1f, 0.14f), mGear, visuals);
+            // 腰带
+            Add(torso, "Belt", new Vector3(0f, -0.3f, 0f), new Vector3(0.48f, 0.08f, 0.3f), mGear, visuals);
+            // 队标色块（识别用）
+            Add(torso, "Patch", new Vector3(-0.17f, 0.12f, 0.17f), new Vector3(0.09f, 0.07f, 0.02f), mAccent, visuals);
+
+            // ---------- 头 ----------
+            Transform head = Lib.Node(torso, "Head", new Vector3(0f, 0.5f, 0f));
+            Add(head, "Neck", new Vector3(0f, -0.12f, 0f), new Vector3(0.12f, 0.08f, 0.12f), mSkin, visuals);
+            Add(head, "Skull", new Vector3(0f, 0.02f, 0f), new Vector3(0.23f, 0.25f, 0.24f), mSkin, visuals);
+            // 头盔
+            Add(head, "Helmet", new Vector3(0f, 0.08f, -0.01f), new Vector3(0.27f, 0.2f, 0.28f), mGear2, visuals);
+            Add(head, "Brim", new Vector3(0f, 0.05f, 0.14f), new Vector3(0.25f, 0.05f, 0.1f), mGear, visuals);
+            // 护目镜
+            Add(head, "Goggles", new Vector3(0f, 0.03f, 0.13f), new Vector3(0.21f, 0.08f, 0.04f), mLens, visuals);
+            Add(head, "GoggleBand", new Vector3(0f, 0.03f, 0f), new Vector3(0.28f, 0.06f, 0.27f), mGear, visuals);
+            // 面罩
+            Add(head, "Mask", new Vector3(0f, -0.08f, 0.1f), new Vector3(0.18f, 0.11f, 0.06f), mGear, visuals);
+            // 耳机
+            Add(head, "EarL", new Vector3(-0.13f, 0.0f, 0f), new Vector3(0.04f, 0.1f, 0.1f), mGear, visuals);
+            Add(head, "EarR", new Vector3(0.13f, 0.0f, 0f), new Vector3(0.04f, 0.1f, 0.1f), mGear, visuals);
+
+            // ---------- 手臂 ----------
+            Transform armL = Lib.Node(torso, "ArmL", new Vector3(-0.3f, 0.42f, 0f));
+            Transform armR = Lib.Node(torso, "ArmR", new Vector3(0.3f, 0.42f, 0f));
+            BuildArm(armL, mUni, mGear, mSkin, visuals);
+            BuildArm(armR, mUni, mGear, mSkin, visuals);
+
+            visual.Bind(torso, head, legL, legR, armL, armR, armR);
+            return visual;
         }
 
-        static GameObject AddVisual(Transform parent, string name, Vector3 localPos, Vector3 scale,
-                                    Material mat, List<Renderer> visuals)
+        static void BuildLeg(Transform pivot, Material pants, Material knee, Material boot,
+                             List<Renderer> visuals, string side)
         {
-            GameObject go = Lib.Box(parent, name, localPos, scale, mat, false);
+            Add(pivot, "Thigh" + side, new Vector3(0f, -0.24f, 0f), new Vector3(0.17f, 0.44f, 0.2f), pants, visuals);
+            Add(pivot, "Shin" + side, new Vector3(0f, -0.62f, 0f), new Vector3(0.145f, 0.38f, 0.17f), pants, visuals);
+            Add(pivot, "Knee" + side, new Vector3(0f, -0.43f, 0.09f), new Vector3(0.16f, 0.13f, 0.07f), knee, visuals);
+            Add(pivot, "Boot" + side, new Vector3(0f, -0.85f, 0.035f), new Vector3(0.165f, 0.15f, 0.26f), boot, visuals);
+        }
+
+        static void BuildArm(Transform pivot, Material sleeve, Material glove, Material skin,
+                             List<Renderer> visuals)
+        {
+            Add(pivot, "Upper", new Vector3(0f, -0.18f, 0f), new Vector3(0.13f, 0.34f, 0.14f), sleeve, visuals);
+            Add(pivot, "Lower", new Vector3(0f, -0.46f, 0.02f), new Vector3(0.115f, 0.26f, 0.12f), sleeve, visuals);
+            Add(pivot, "Hand", new Vector3(0f, -0.62f, 0.03f), new Vector3(0.105f, 0.12f, 0.11f), glove, visuals);
+        }
+
+        static void Add(Transform parent, string name, Vector3 pos, Vector3 size, Material mat,
+                        List<Renderer> visuals)
+        {
+            GameObject go = Lib.Box(parent, name, pos, size, mat, false);
             MeshRenderer mr = go.GetComponent<MeshRenderer>();
-            if (mr != null) visuals.Add(mr);
-            return go;
+            if (mr != null)
+            {
+                mr.sharedMaterial = mat;
+                visuals.Add(mr);
+            }
         }
     }
 }

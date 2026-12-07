@@ -154,6 +154,7 @@ namespace BBL
 
             if (_slots[_active].Mag <= 0)
             {
+                if (down) Sfx.Empty(MuzzlePosition);
                 StartReload(true);
                 return;
             }
@@ -178,6 +179,10 @@ namespace BBL
             Vector3 eye = Owner != null && Owner.Look != null ? Owner.Look.EyePosition : transform.position;
             float spread = CurrentSpread();
 
+            if (Owner != null && Owner.IsLocal && Application.isMobilePlatform)
+                dir = AimAssist(eye, dir, Owner);
+
+            Sfx.Shot(Def.Id, MuzzlePosition);
             Combat.ResolveShot(Owner, eye, dir, Def, spread);
 
             if (Owner != null && Owner.Look != null && !Owner.IsBot)
@@ -219,6 +224,8 @@ namespace BBL
                 s.Reserve = s.Def.Magazine;
             }
 
+            if (!empty) Sfx.ReloadIn(MuzzlePosition);
+            else Sfx.ReloadOut(MuzzlePosition);
             _reloading = true;
             _reloadEmpty = empty;
             float time = empty ? s.Def.ReloadEmptyTime : s.Def.ReloadTime;
@@ -240,6 +247,7 @@ namespace BBL
             s.Mag += take;
             s.Reserve -= take;
             _reloading = false;
+            Sfx.ReloadIn(MuzzlePosition);
         }
 
         public void ForceReload() { StartReload(_slots[_active].Mag <= 0); }
@@ -248,6 +256,7 @@ namespace BBL
         {
             if (slot < 0 || slot > 1 || slot == _active) return;
             _active = slot;
+            Sfx.Switch(MuzzlePosition);
             _slots[0].Model.SetActive(false);
             _slots[1].Model.SetActive(false);
             _slots[_active].Model.SetActive(true);
@@ -298,6 +307,32 @@ namespace BBL
                 }
             }
             if (!found) return;
+        }
+
+        /// <summary>移动端辅助瞄准：视线附近 60m 内的敌人会被轻微吸附。</summary>
+        static Vector3 AimAssist(Vector3 eye, Vector3 dir, PlayerActor shooter)
+        {
+            if (GameRoot.I == null) return dir;
+            var actors = GameRoot.I.Actors;
+            float bestAngle = 7.5f;
+            Vector3 best = dir;
+            for (int i = 0; i < actors.Count; i++)
+            {
+                PlayerActor a = actors[i];
+                if (a == null || a == shooter || !a.IsAlive || a.Team == shooter.Team) continue;
+                Vector3 to = a.transform.position + Vector3.up * 1.15f - eye;
+                float dist = to.magnitude;
+                if (dist > 60f || dist < 1.5f) continue;
+                float ang = Vector3.Angle(dir, to);
+                if (ang < bestAngle)
+                {
+                    bestAngle = ang;
+                    best = to.normalized;
+                }
+            }
+            if (bestAngle >= 7.5f) return dir;
+            float strength = Mathf.Lerp(0.55f, 0.22f, bestAngle / 7.5f);
+            return Vector3.Lerp(dir, best, strength).normalized;
         }
 
         // ------------------------------------------------------------------

@@ -36,7 +36,7 @@ namespace BBL
         float _vy;
         float _curHeight = StandHeight;
         float _jumpBuffer;
-        bool _jumpQueued;
+        float _stepAccum;
 
         /// <summary>落地事件（用于脚步声/摄像机下沉）。</summary>
         public System.Action<float> OnLanded;
@@ -155,7 +155,24 @@ namespace BBL
             }
             if (Grounded && _vy < 0f) _vy = 0f;
 
-            if (!wasGrounded && Grounded && OnLanded != null) OnLanded(-_vy);
+            if (!wasGrounded && Grounded)
+            {
+                if (OnLanded != null) OnLanded(-_vy);
+                Sfx.Land(transform.position);
+            }
+
+            // 脚步声：按走过的距离触发
+            if (Grounded && HorizontalSpeed > 1.2f)
+            {
+                _stepAccum += HorizontalSpeed * dt;
+                float stride = Sprinting ? 2.0f : (Crouching ? 2.6f : 1.7f);
+                if (_stepAccum >= stride)
+                {
+                    _stepAccum = 0f;
+                    Sfx.Step(transform.position, Crouching ? 0.22f : (Sprinting ? 0.5f : 0.36f));
+                }
+            }
+            else _stepAccum = 0f;
         }
 
         void TrySetCrouch(bool on)

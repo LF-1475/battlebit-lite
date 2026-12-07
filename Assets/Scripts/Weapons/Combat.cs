@@ -89,9 +89,10 @@ namespace BBL
                         hit.Damage = Mathf.Max(1, Mathf.RoundToInt(dmg));
                         ApplyDamage(hit.Victim, hit.Damage, shooter, hit.Part, hit.Point);
                     }
-                    else if (hit.Victim == null && Fx.I != null)
+                    else if (hit.Victim == null)
                     {
-                        Fx.I.Impact(hit.Point, hit.Normal);
+                        if (Fx.I != null) Fx.I.Impact(hit.Point, hit.Normal);
+                        Sfx.HitWall(hit.Point);
                     }
                 }
             }
@@ -103,8 +104,15 @@ namespace BBL
             }
 
             // 本地玩家打到人：屏幕命中反馈
-            if (shooter != null && shooter.IsLocal && primary.Victim != null && GameRoot.I != null)
-                GameRoot.I.NotifyLocalHit(primary.Part == BodyPart.Head);
+            if (shooter != null && shooter.IsLocal)
+            {
+                if (primary.Victim != null)
+                {
+                    bool head = primary.Part == BodyPart.Head;
+                    if (head) Sfx.HitHead(primary.Point); else Sfx.HitBody(primary.Point);
+                    if (GameRoot.I != null) GameRoot.I.NotifyLocalHit(head);
+                }
+            }
 
             return primary;
         }

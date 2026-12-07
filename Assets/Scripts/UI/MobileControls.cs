@@ -9,10 +9,24 @@ namespace BBL
     {
         public bool Held;
         public bool DownEdge;
+        public UnityEngine.UI.Image Bg;
+        Color _base;
 
-        public void OnPointerDown(PointerEventData e) { Held = true; DownEdge = true; }
-        public void OnPointerUp(PointerEventData e) { Held = false; }
-        void OnDisable() { Held = false; DownEdge = false; }
+        void Awake() { if (Bg != null) _base = Bg.color; }
+
+        public void OnPointerDown(PointerEventData e)
+        {
+            Held = true; DownEdge = true;
+            if (Bg != null) Bg.color = new Color(Mathf.Min(1f, _base.r + 0.25f), Mathf.Min(1f, _base.g + 0.25f), Mathf.Min(1f, _base.b + 0.25f), Mathf.Min(1f, _base.a + 0.15f));
+        }
+
+        public void OnPointerUp(PointerEventData e)
+        {
+            Held = false;
+            if (Bg != null) Bg.color = _base;
+        }
+
+        void OnDisable() { Held = false; DownEdge = false; if (Bg != null) Bg.color = _base; }
 
         public bool ConsumeDown()
         {
@@ -75,13 +89,13 @@ namespace BBL
 
             // 摇杆
             _joyArea = UIFactory.Rect(root, "joy", new Vector2(0f, 0f), new Vector2(0.5f, 0.5f),
-                                      new Vector2(160f, 160f), new Vector2(230f, 230f));
+                                      new Vector2(178f, 182f), new Vector2(280f, 280f));
             Image joyBg = _joyArea.gameObject.AddComponent<Image>();
             joyBg.color = new Color(1f, 1f, 1f, 0.07f);
             joyBg.raycastTarget = true;
 
             RectTransform handle = UIFactory.Rect(_joyArea, "knob", new Vector2(0.5f, 0.5f),
-                                                  new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(84f, 84f));
+                                                  new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(104f, 104f));
             Image hi = handle.gameObject.AddComponent<Image>();
             hi.color = new Color(1f, 1f, 1f, 0.22f);
             hi.raycastTarget = false;
@@ -91,18 +105,18 @@ namespace BBL
                             new Vector2(0.5f, 0f), new Vector2(0f, 6f), new Vector2(120f, 20f), TextAnchor.MiddleCenter);
 
             // 动作按钮
-            _fire = MakeButton(root, "fire", "开火", new Vector2(1f, 0f), new Vector2(-150f, 140f),
-                               new Vector2(140f, 140f), fireColor, 30);
-            _ads = MakeButton(root, "ads", "瞄准", new Vector2(1f, 0f), new Vector2(-150f, 292f),
-                              new Vector2(120f, 74f), btnColor, 22);
-            _jump = MakeButton(root, "jump", "跳", new Vector2(1f, 0f), new Vector2(-300f, 110f),
-                               new Vector2(88f, 88f), btnColor, 24);
-            _crouch = MakeButton(root, "crouch", "蹲", new Vector2(1f, 0f), new Vector2(-300f, 212f),
-                                 new Vector2(88f, 88f), btnColor, 24);
-            _reload = MakeButton(root, "reload", "换弹", new Vector2(1f, 0f), new Vector2(-292f, 318f),
-                                 new Vector2(100f, 66f), btnColor, 20);
-            _switch = MakeButton(root, "switch", "切枪", new Vector2(1f, 0f), new Vector2(-404f, 316f),
-                                 new Vector2(100f, 66f), btnColor, 20);
+            _fire = MakeButton(root, "fire", "开火", new Vector2(1f, 0f), new Vector2(-165f, 155f),
+                               new Vector2(165f, 165f), fireColor, 34);
+            _ads = MakeButton(root, "ads", "瞄准", new Vector2(1f, 0f), new Vector2(-162f, 325f),
+                              new Vector2(132f, 82f), btnColor, 24);
+            _jump = MakeButton(root, "jump", "跳", new Vector2(1f, 0f), new Vector2(-330f, 120f),
+                               new Vector2(102f, 102f), btnColor, 26);
+            _crouch = MakeButton(root, "crouch", "蹲", new Vector2(1f, 0f), new Vector2(-330f, 236f),
+                                 new Vector2(102f, 102f), btnColor, 26);
+            _reload = MakeButton(root, "reload", "换弹", new Vector2(1f, 0f), new Vector2(-320f, 348f),
+                                 new Vector2(112f, 74f), btnColor, 22);
+            _switch = MakeButton(root, "switch", "切枪", new Vector2(1f, 0f), new Vector2(-446f, 346f),
+                                 new Vector2(112f, 74f), btnColor, 22);
         }
 
         HoldButton MakeButton(RectTransform parent, string name, string label, Vector2 anchor,
@@ -114,6 +128,7 @@ namespace BBL
             img.raycastTarget = true;
 
             HoldButton hb = rt.gameObject.AddComponent<HoldButton>();
+            hb.Bg = img;
 
             Text t = UIFactory.Label(rt, "l", label, fontSize, new Color(1f, 1f, 1f, 0.85f),
                                      new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, TextAnchor.MiddleCenter);

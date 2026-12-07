@@ -27,6 +27,7 @@ namespace BBL
         public Transform WeaponRoot;
         public Renderer[] Visuals;
         public BotBrain Brain;
+        public PlayerVisual Visual;
 
         public InputState Input;
         public int Kills;
@@ -120,6 +121,7 @@ namespace BBL
                 Health.SpawnProtectUntil = Time.time + GameConfig.SpawnProtection;
             }
             if (Weapon != null) Weapon.ResetAmmo();
+            if (Visual != null) Visual.Revive();
 
             _hasNet = false;
             transform.position = pos;
@@ -127,13 +129,22 @@ namespace BBL
 
         public void SetVisible(bool v)
         {
+            SetRenderers(v);
+            SetColliders(v);
+        }
+
+        public void SetRenderers(bool v)
+        {
             bool showBody = v && !HideOwnBody;
             if (Visuals != null)
             {
                 for (int i = 0; i < Visuals.Length; i++)
                     if (Visuals[i] != null) Visuals[i].enabled = showBody;
             }
+        }
 
+        public void SetColliders(bool v)
+        {
             CharacterController cc = GetComponent<CharacterController>();
             if (cc != null) cc.enabled = v;
 
@@ -145,10 +156,13 @@ namespace BBL
             }
         }
 
-        /// <summary>死亡表现：倒下的模型 + 关掉碰撞与命中盒。</summary>
+        /// <summary>死亡表现：保留模型、播放倒地动画，只关碰撞与命中盒。</summary>
         public void PlayDeath()
         {
-            SetVisible(false);
+            SetColliders(false);
+            SetRenderers(true);
+            if (Visual != null) Visual.PlayDeath();
+            Sfx.Hurt(transform.position);
         }
     }
 }

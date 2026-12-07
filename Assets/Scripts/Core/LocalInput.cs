@@ -32,7 +32,7 @@ namespace BBL
                     move = Mobile.MoveAxis;
                     Vector2 dl = Mobile.ConsumeLook();
                     float adsMul = Mathf.Lerp(1f, GameConfig.AdsSensitivityScale, CurrentAds());
-                    float k = GameConfig.Sensitivity * 0.085f * adsMul;
+                    float k = GameConfig.Sensitivity * 0.125f * adsMul;
                     lookX = dl.x * k;
                     lookY = dl.y * k;
                     jump = Mobile.JumpHeld;

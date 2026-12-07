@@ -91,6 +91,7 @@ namespace BBL
             _map = GetComponent<MapGenerator>();
             if (_map == null) _map = gameObject.AddComponent<MapGenerator>();
             if (GetComponent<Fx>() == null) gameObject.AddComponent<Fx>();
+            Sfx.Init(gameObject);
 
             _input = GetComponent<LocalInput>();
             if (_input == null) _input = gameObject.AddComponent<LocalInput>();
