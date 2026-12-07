@@ -14,6 +14,9 @@ namespace BBL
         RectTransform _root;
         RectTransform _joinPanel;
         RectTransform _settingsPanel;
+        RectTransform _loadoutPanel;
+        readonly System.Collections.Generic.List<Button> _wpnBtns = new System.Collections.Generic.List<Button>();
+        readonly System.Collections.Generic.List<byte> _wpnIds = new System.Collections.Generic.List<byte>();
         InputField _ipField;
         Text _status;
         Text _sensText;
@@ -57,6 +60,7 @@ namespace BBL
 
             UIFactory.Btn(_root, "单人战役", new Vector2(0.5f, 0.5f), new Vector2(CX - 330f, y), size, OnSolo);
             y -= step;
+            UIFactory.Btn(_root, "装备 / 选枪", new Vector2(0.5f, 0.5f), new Vector2(CX + 330f, 30f), size, OnLoadoutOpen);
             UIFactory.Btn(_root, "创建局域网房间", new Vector2(0.5f, 0.5f), new Vector2(CX - 330f, y), size, OnHost);
             y -= step;
             UIFactory.Btn(_root, "加入房间", new Vector2(0.5f, 0.5f), new Vector2(CX - 330f, y), size, OnJoinOpen);
@@ -132,8 +136,11 @@ namespace BBL
             UIFactory.Btn(_settingsPanel, "完成", new Vector2(0.5f, 0.5f), new Vector2(0f, -300f),
                           new Vector2(170f, 52f), () => { GameConfig.Save(); _settingsPanel.gameObject.SetActive(false); });
 
+            BuildLoadoutPanel();
+
             _joinPanel.gameObject.SetActive(false);
             _settingsPanel.gameObject.SetActive(false);
+            _loadoutPanel.gameObject.SetActive(false);
 
             RefreshTexts();
         }
@@ -182,6 +189,69 @@ namespace BBL
             }
             _joinPanel.gameObject.SetActive(false);
             GameRoot.I.StartClient(ip);
+        }
+
+        void BuildLoadoutPanel()
+        {
+            _loadoutPanel = Panel("装备", 780f, 580f, "点一把枪装备为主武器（右下角「切枪」可在主/副武器间切换）");
+
+            byte[] ids = { WeaponCatalog.IdAR, WeaponCatalog.IdSCAR, WeaponCatalog.IdMP7,
+                           WeaponCatalog.IdSVD, WeaponCatalog.IdAWM, WeaponCatalog.IdM249,
+                           WeaponCatalog.IdShotgun };
+
+            for (int i = 0; i < ids.Length; i++)
+            {
+                byte id = ids[i];
+                WeaponDef d = WeaponCatalog.Get(id);
+                int col = i % 3;
+                int row = i / 3;
+                float px = -250f + col * 250f;
+                float py = 70f - row * 96f;
+
+                string label = d.Name + "\n" + d.Damage + " 伤害 · " + d.Rpm + " RPM · " + d.Magazine + " 发";
+                Button b = UIFactory.Btn(_loadoutPanel, label, new Vector2(0.5f, 0.5f),
+                                         new Vector2(px, py), new Vector2(232f, 84f),
+                                         () => SelectPrimary(id));
+                _wpnBtns.Add(b);
+                _wpnIds.Add(id);
+            }
+
+            UIFactory.Btn(_loadoutPanel, "关闭", new Vector2(0.5f, 0.5f), new Vector2(0f, -200f),
+                          new Vector2(170f, 52f), () =>
+                          {
+                              GameConfig.Save();
+                              _loadoutPanel.gameObject.SetActive(false);
+                              RefreshLoadoutButtons();
+                          });
+
+            RefreshLoadoutButtons();
+        }
+
+        void SelectPrimary(byte id)
+        {
+            GameConfig.SelectedPrimary = id;
+            GameConfig.Save();
+            RefreshLoadoutButtons();
+            SetStatus("已装备：" + WeaponCatalog.Get(id).Name);
+        }
+
+        void RefreshLoadoutButtons()
+        {
+            for (int i = 0; i < _wpnBtns.Count; i++)
+            {
+                if (_wpnBtns[i] == null) continue;
+                Image img = _wpnBtns[i].targetGraphic as Image;
+                if (img == null) continue;
+                bool sel = _wpnIds[i] == GameConfig.SelectedPrimary;
+                img.color = sel ? new Color(0.24f, 0.42f, 0.62f, 0.98f)
+                                : new Color(0.14f, 0.17f, 0.21f, 0.97f);
+            }
+        }
+
+        void OnLoadoutOpen()
+        {
+            RefreshLoadoutButtons();
+            _loadoutPanel.gameObject.SetActive(true);
         }
 
         void OnSettingsOpen()
@@ -284,7 +354,12 @@ namespace BBL
 
             if (Input.GetKeyDown(KeyCode.Escape))
             {
-                if (_joinPanel.gameObject.activeSelf) _joinPanel.gameObject.SetActive(false);
+                if (_loadoutPanel != null && _loadoutPanel.gameObject.activeSelf)
+                {
+                    GameConfig.Save();
+                    _loadoutPanel.gameObject.SetActive(false);
+                }
+                else if (_joinPanel.gameObject.activeSelf) _joinPanel.gameObject.SetActive(false);
                 else if (_settingsPanel.gameObject.activeSelf)
                 {
                     _settingsPanel.gameObject.SetActive(false);
@@ -303,6 +378,7 @@ namespace BBL
         {
             if (_joinPanel != null) _joinPanel.gameObject.SetActive(false);
             if (_settingsPanel != null) _settingsPanel.gameObject.SetActive(false);
+            if (_loadoutPanel != null) _loadoutPanel.gameObject.SetActive(false);
             if (_canvas != null) _canvas.gameObject.SetActive(false);
         }
     }

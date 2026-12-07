@@ -201,7 +201,7 @@ namespace BBL
             LocalId = 200;
 
             LocalPlayer = SpawnPlayer(LocalId, GameConfig.PlayerName, 0, true, false, true,
-                                      WeaponCatalog.DefaultPrimary, WeaponCatalog.DefaultSecondary);
+                                      GameConfig.SelectedPrimary, GameConfig.SelectedSecondary);
 
             for (int i = 0; i < GameConfig.BotAllies; i++)
                 SpawnPlayer((ushort)(i + 1), "ALLY-" + (i + 1), 0, false, true, true,
@@ -227,7 +227,7 @@ namespace BBL
             LocalId = 200;
 
             LocalPlayer = SpawnPlayer(LocalId, GameConfig.PlayerName, 0, true, false, true,
-                                      WeaponCatalog.DefaultPrimary, WeaponCatalog.DefaultSecondary);
+                                      GameConfig.SelectedPrimary, GameConfig.SelectedSecondary);
 
             _host = new NetHost();
             _host.MapSeed = MapSeed;
@@ -381,7 +381,7 @@ namespace BBL
             if (Find(id) != null) return;
 
             SpawnPlayer(id, name, 1, false, false, true,
-                        WeaponCatalog.DefaultPrimary, WeaponCatalog.DefaultSecondary, true);
+                        GameConfig.SelectedPrimary, GameConfig.SelectedSecondary, true);
 
             WaitingForOpponent = false;
             BannerMsg(name + " 已加入", 2.5f);
@@ -519,7 +519,7 @@ namespace BBL
             if (a == null)
             {
                 a = SpawnPlayer(LocalId, GameConfig.PlayerName, 1, true, false, true,
-                                WeaponCatalog.DefaultPrimary, WeaponCatalog.DefaultSecondary);
+                                GameConfig.SelectedPrimary, GameConfig.SelectedSecondary);
             }
 
             EnterMatchUI();

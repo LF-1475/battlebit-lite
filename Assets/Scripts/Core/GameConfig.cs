@@ -36,6 +36,10 @@ namespace BBL
         /// <summary>水平视角反转（触屏滑动方向与视角转向相反时打开）。</summary>
         public static bool InvertLookX = true;
         public static bool ShowCrosshair = true;
+
+        /// <summary>玩家在装备界面选的主/副武器 Id。</summary>
+        public static byte SelectedPrimary = 1;
+        public static byte SelectedSecondary = 7;
         public static float BotDifficulty = 0.55f;   // 0..1
 
         // ---------- 画质 ----------
@@ -75,6 +79,8 @@ namespace BBL
             BotDifficulty = PlayerPrefs.GetFloat("bbl.botdiff", 0.55f);
             InvertLookX = PlayerPrefs.GetInt("bbl.invertx", 1) == 1;
             InvertY = PlayerPrefs.GetInt("bbl.inverty", 0) == 1;
+            SelectedPrimary = (byte)PlayerPrefs.GetInt("bbl.primary", 1);
+            SelectedSecondary = (byte)PlayerPrefs.GetInt("bbl.secondary", 7);
         }
 
         public static void Save()
@@ -86,6 +92,8 @@ namespace BBL
             PlayerPrefs.SetFloat("bbl.botdiff", BotDifficulty);
             PlayerPrefs.SetInt("bbl.invertx", InvertLookX ? 1 : 0);
             PlayerPrefs.SetInt("bbl.inverty", InvertY ? 1 : 0);
+            PlayerPrefs.SetInt("bbl.primary", SelectedPrimary);
+            PlayerPrefs.SetInt("bbl.secondary", SelectedSecondary);
             PlayerPrefs.Save();
         }
     }
