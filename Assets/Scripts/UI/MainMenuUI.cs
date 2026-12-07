@@ -19,6 +19,7 @@ namespace BBL
         Text _sensText;
         Text _qualityText;
         Text _fpsText;
+        Text _invertText;
         Text _localIpText;
         readonly List<string> _ips = new List<string>();
 
@@ -34,8 +35,9 @@ namespace BBL
         void Build()
         {
             const float CX = 0f;
-            _root = UIFactory.FullScreen(_canvas.GetComponent<RectTransform>(), "Bg",
-                                         new Color(0.07f, 0.08f, 0.095f, 1f)).rectTransform;
+            _root = UIFactory.GradientBg(_canvas.GetComponent<RectTransform>(), "Bg",
+                                         new Color(0.11f, 0.13f, 0.17f, 1f),
+                                         new Color(0.035f, 0.04f, 0.055f, 1f)).rectTransform;
 
             // 背景装饰条
             UIFactory.Box(_root, "stripeA", new Color(1f, 0.55f, 0.22f, 0.9f), new Vector2(0f, 0f),
@@ -120,7 +122,14 @@ namespace BBL
             UIFactory.Btn(_settingsPanel, "切换帧率", new Vector2(0.5f, 0.5f), new Vector2(0f, -172f),
                           new Vector2(220f, 48f), CycleFps);
 
-            UIFactory.Btn(_settingsPanel, "完成", new Vector2(0.5f, 0.5f), new Vector2(0f, -240f),
+            _invertText = UIFactory.Label(_settingsPanel, "invert", "", 22, Color.white,
+                                          new Vector2(0.5f, 0.5f), new Vector2(0f, -186f), new Vector2(540f, 40f),
+                                          TextAnchor.MiddleCenter);
+            UIFactory.Btn(_settingsPanel, "切换视角方向", new Vector2(0.5f, 0.5f), new Vector2(-120f, -238f),
+                          new Vector2(200f, 48f), ToggleInvertLook);
+            UIFactory.Btn(_settingsPanel, "重置键位", new Vector2(0.5f, 0.5f), new Vector2(120f, -238f),
+                          new Vector2(160f, 48f), ResetButtons);
+            UIFactory.Btn(_settingsPanel, "完成", new Vector2(0.5f, 0.5f), new Vector2(0f, -300f),
                           new Vector2(170f, 52f), () => { GameConfig.Save(); _settingsPanel.gameObject.SetActive(false); });
 
             _joinPanel.gameObject.SetActive(false);
@@ -201,6 +210,20 @@ namespace BBL
             RefreshTexts();
         }
 
+        void ToggleInvertLook()
+        {
+            GameConfig.InvertLookX = !GameConfig.InvertLookX;
+            GameConfig.Save();
+            RefreshTexts();
+            SetStatus(GameConfig.InvertLookX ? "已切换：滑动方向反转" : "已切换：滑动方向常规");
+        }
+
+        void ResetButtons()
+        {
+            if (GameRoot.I != null && GameRoot.I.Controls != null) GameRoot.I.Controls.ResetLayout();
+            SetStatus("按键位置已重置（重新进对局生效）");
+        }
+
         void CycleFps()
         {
             int[] opts = { 30, 60, 90, 120 };
@@ -224,6 +247,8 @@ namespace BBL
             }
             if (_fpsText != null)
                 _fpsText.text = "目标帧率： " + GameConfig.TargetFps;
+            if (_invertText != null)
+                _invertText.text = "视角左右： " + (GameConfig.InvertLookX ? "反转" : "常规");
 
             if (_localIpText != null)
             {

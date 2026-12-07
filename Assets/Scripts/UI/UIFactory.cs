@@ -80,6 +80,15 @@ namespace BBL
             return img;
         }
 
+        /// <summary>带竖向渐变的整屏背景。</summary>
+        public static Image GradientBg(RectTransform parent, string name, Color top, Color bottom)
+        {
+            Image img = FullScreen(parent, name, Color.white);
+            img.sprite = UITex.VGradient(top, bottom);
+            img.type = Image.Type.Simple;
+            return img;
+        }
+
         public static Text Label(RectTransform parent, string name, string text, int size, Color color,
                                  Vector2 anchor, Vector2 pos, Vector2 boxSize, TextAnchor align)
         {
@@ -94,29 +103,48 @@ namespace BBL
             t.verticalOverflow = VerticalWrapMode.Overflow;
             t.raycastTarget = false;
             t.supportRichText = true;
+            Shadow sh = rt.gameObject.AddComponent<Shadow>();
+            sh.effectColor = new Color(0f, 0f, 0f, 0.5f);
+            sh.effectDistance = new Vector2(1f, -1f);
             return t;
         }
 
         public static Button Btn(RectTransform parent, string label, Vector2 anchor, Vector2 pos,
                                     Vector2 size, System.Action onClick)
         {
+            return Btn(parent, label, anchor, pos, size, onClick, new Color(0.14f, 0.17f, 0.21f, 0.97f));
+        }
+
+        public static Button Btn(RectTransform parent, string label, Vector2 anchor, Vector2 pos,
+                                    Vector2 size, System.Action onClick, Color tint)
+        {
             RectTransform rt = Rect(parent, "btn_" + label, anchor, new Vector2(0.5f, 0.5f), pos, size);
+
             Image bg = rt.gameObject.AddComponent<Image>();
-            bg.color = new Color(0.16f, 0.19f, 0.24f, 0.96f);
+            bg.sprite = UITex.Rounded(0.3f);
+            bg.type = Image.Type.Sliced;
+            bg.color = tint;
+
+            Outline ol = rt.gameObject.AddComponent<Outline>();
+            ol.effectColor = new Color(1f, 1f, 1f, 0.08f);
+            ol.effectDistance = new Vector2(1f, -1f);
 
             Button b = rt.gameObject.AddComponent<Button>();
             b.targetGraphic = bg;
             ColorBlock cb = b.colors;
             cb.normalColor = Color.white;
-            cb.highlightedColor = new Color(0.85f, 0.95f, 1f);
-            cb.pressedColor = new Color(0.65f, 0.85f, 1f);
+            cb.highlightedColor = new Color(0.9f, 0.97f, 1.05f);
+            cb.pressedColor = new Color(0.7f, 0.85f, 1f);
             cb.selectedColor = Color.white;
-            cb.fadeDuration = 0.08f;
+            cb.fadeDuration = 0.06f;
             b.colors = cb;
 
             Text t = Label(rt, "label", label, 24, Color.white, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero,
                            TextAnchor.MiddleCenter);
             Fill(t.rectTransform, 4f);
+            Shadow sh = t.gameObject.AddComponent<Shadow>();
+            sh.effectColor = new Color(0f, 0f, 0f, 0.55f);
+            sh.effectDistance = new Vector2(1f, -1f);
 
             if (onClick != null) b.onClick.AddListener(() => onClick());
             return b;

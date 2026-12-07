@@ -1,0 +1,154 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace BBL
+{
+    /// <summary>
+    /// 运行时生成 UI 贴图（圆角矩形、圆、渐变、细线），
+    /// 让界面摆脱纯色方块感，同时不引入任何图片资源。
+    /// </summary>
+    public static class UITex
+    {
+        static readonly Dictionary<string, Sprite> _cache = new Dictionary<string, Sprite>();
+
+        static Sprite Cached(string key, System.Func<Sprite> make)
+        {
+            Sprite s;
+            if (_cache.TryGetValue(key, out s) && s != null) return s;
+            s = make();
+            _cache[key] = s;
+            return s;
+        }
+
+        /// <summary>圆角矩形，九宫格拉伸，用于按钮与面板。</summary>
+        public static Sprite Rounded(float radius01)
+        {
+            string k = "r" + Mathf.RoundToInt(radius01 * 100f);
+            return Cached(k, () =>
+            {
+                int S = 64;
+                Texture2D t = new Texture2D(S, S, TextureFormat.RGBA32, false);
+                t.wrapMode = TextureWrapMode.Clamp;
+                t.filterMode = FilterMode.Bilinear;
+                float r = Mathf.Clamp(radius01, 0.02f, 0.5f) * S;
+                Color32[] px = new Color32[S * S];
+                for (int y = 0; y < S; y++)
+                {
+                    for (int x = 0; x < S; x++)
+                    {
+                        float dx = Mathf.Max(0f, Mathf.Max(r - x, x - (S - 1 - r)));
+                        float dy = Mathf.Max(0f, Mathf.Max(r - y, y - (S - 1 - r)));
+                        float d = Mathf.Sqrt(dx * dx + dy * dy);
+                        float a = Mathf.Clamp01(r - d + 0.6f);
+                        px[y * S + x] = new Color32(255, 255, 255, (byte)(a * 255f));
+                    }
+                }
+                t.SetPixels32(px);
+                t.Apply();
+                Sprite s = Sprite.Create(t, new Rect(0, 0, S, S), new Vector2(0.5f, 0.5f), 100f, 0,
+                                         SpriteMeshType.FullRect, new Vector4(r, r, r, r));
+                s.name = k;
+                return s;
+            });
+        }
+
+        /// <summary>抗锯齿实心圆，用于摇杆与圆形按钮。</summary>
+        public static Sprite Circle()
+        {
+            return Cached("circle", () =>
+            {
+                int S = 128;
+                Texture2D t = new Texture2D(S, S, TextureFormat.RGBA32, false);
+                t.wrapMode = TextureWrapMode.Clamp;
+                t.filterMode = FilterMode.Bilinear;
+                Color32[] px = new Color32[S * S];
+                float c = (S - 1) * 0.5f;
+                float rad = S * 0.5f - 1f;
+                for (int y = 0; y < S; y++)
+                {
+                    for (int x = 0; x < S; x++)
+                    {
+                        float dx = x - c, dy = y - c;
+                        float d = Mathf.Sqrt(dx * dx + dy * dy);
+                        float a = Mathf.Clamp01(rad - d + 0.8f);
+                        px[y * S + x] = new Color32(255, 255, 255, (byte)(a * 255f));
+                    }
+                }
+                t.SetPixels32(px);
+                t.Apply();
+                Sprite s = Sprite.Create(t, new Rect(0, 0, S, S), new Vector2(0.5f, 0.5f), 100f);
+                s.name = "circle";
+                return s;
+            });
+        }
+
+        /// <summary>圆环（摇杆外圈、准星点缀）。</summary>
+        public static Sprite Ring()
+        {
+            return Cached("ring", () =>
+            {
+                int S = 128;
+                Texture2D t = new Texture2D(S, S, TextureFormat.RGBA32, false);
+                t.wrapMode = TextureWrapMode.Clamp;
+                t.filterMode = FilterMode.Bilinear;
+                Color32[] px = new Color32[S * S];
+                float c = (S - 1) * 0.5f;
+                float outer = S * 0.5f - 1f;
+                float inner = outer - 5f;
+                for (int y = 0; y < S; y++)
+                {
+                    for (int x = 0; x < S; x++)
+                    {
+                        float dx = x - c, dy = y - c;
+                        float d = Mathf.Sqrt(dx * dx + dy * dy);
+                        float a = Mathf.Clamp01(outer - d + 0.8f) * Mathf.Clamp01(d - inner + 0.8f);
+                        px[y * S + x] = new Color32(255, 255, 255, (byte)(a * 255f));
+                    }
+                }
+                t.SetPixels32(px);
+                t.Apply();
+                Sprite s = Sprite.Create(t, new Rect(0, 0, S, S), new Vector2(0.5f, 0.5f), 100f);
+                s.name = "ring";
+                return s;
+            });
+        }
+
+        /// <summary>竖向渐变，用于背景与卡片叠层。</summary>
+        public static Sprite VGradient(Color top, Color bottom)
+        {
+            string k = "g" + ColorKey(top) + ColorKey(bottom);
+            return Cached(k, () =>
+            {
+                int H = 128;
+                Texture2D t = new Texture2D(4, H, TextureFormat.RGBA32, false);
+                t.wrapMode = TextureWrapMode.Clamp;
+                t.filterMode = FilterMode.Bilinear;
+                Color32[] px = new Color32[4 * H];
+                for (int y = 0; y < H; y++)
+                {
+                    Color c = Color.Lerp(bottom, top, (float)y / (H - 1));
+                    Color32 c32 = c;
+                    for (int x = 0; x < 4; x++) px[y * 4 + x] = c32;
+                }
+                t.SetPixels32(px);
+                t.Apply();
+                Sprite s = Sprite.Create(t, new Rect(0, 0, 4, H), new Vector2(0.5f, 0.5f), 100f);
+                s.name = "vgrad";
+                return s;
+            });
+        }
+
+        static int ColorKey(Color c)
+        {
+            return (Mathf.RoundToInt(c.r * 255f) << 24) | (Mathf.RoundToInt(c.g * 255f) << 16) |
+                   (Mathf.RoundToInt(c.b * 255f) << 8) | Mathf.RoundToInt(c.a * 255f);
+        }
+
+        public static void SetSprite(UnityEngine.UI.Image img, Sprite s, bool sliced)
+        {
+            if (img == null) return;
+            img.sprite = s;
+            img.type = sliced ? UnityEngine.UI.Image.Type.Sliced : UnityEngine.UI.Image.Type.Simple;
+        }
+    }
+}

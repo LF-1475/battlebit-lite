@@ -62,12 +62,15 @@ namespace BBL
             // 左下血量
             RectTransform hpPanel = UIFactory.Rect(_root, "hpPanel", new Vector2(0f, 0f), new Vector2(0f, 0f),
                                                    new Vector2(24f, 24f), new Vector2(300f, 90f));
-            UIFactory.Box(hpPanel, "hpBg", new Color(0f, 0f, 0f, 0.55f), new Vector2(0f, 0f),
-                          new Vector2(0f, 0f), new Vector2(300f, 26f)).rectTransform.pivot = new Vector2(0f, 0f);
-            UIFactory.Box(hpPanel, "hpBarBg", new Color(0.2f, 0.22f, 0.25f, 0.9f),
+            Image hpBgImg = UIFactory.Box(hpPanel, "hpBarBg", new Color(0.12f, 0.14f, 0.17f, 0.92f),
                           new Vector2(0f, 0f), new Vector2(8f, 34f), new Vector2(260f, 22f));
+            hpBgImg.sprite = UITex.Rounded(0.5f);
+            hpBgImg.type = Image.Type.Sliced;
+
             _hpFill = UIFactory.Box(hpPanel, "hpFill", new Color(0.36f, 0.85f, 0.48f, 1f),
                                     new Vector2(0f, 0f), new Vector2(8f, 34f), new Vector2(260f, 22f));
+            _hpFill.sprite = UITex.Rounded(0.5f);
+            _hpFill.type = Image.Type.Sliced;
             _hpFill.rectTransform.pivot = new Vector2(0f, 0.5f);
 
             _hp = UIFactory.Label(hpPanel, "hpTxt", "100", 30, Color.white, new Vector2(0f, 0f),
@@ -76,6 +79,11 @@ namespace BBL
             // 右下弹药
             RectTransform ammoPanel = UIFactory.Rect(_root, "ammoPanel", new Vector2(1f, 0f), new Vector2(1f, 0f),
                                                      new Vector2(-24f, 24f), new Vector2(320f, 110f));
+            Image ammoBg = ammoPanel.gameObject.AddComponent<Image>();
+            ammoBg.sprite = UITex.Rounded(0.25f);
+            ammoBg.type = Image.Type.Sliced;
+            ammoBg.color = new Color(0f, 0f, 0f, 0.28f);
+            ammoBg.raycastTarget = false;
             _ammo = UIFactory.Label(ammoPanel, "mag", "30", 54, Color.white, new Vector2(1f, 0f),
                                     new Vector2(-96f, 40f), new Vector2(160f, 70f), TextAnchor.MiddleRight);
             _reserve = UIFactory.Label(ammoPanel, "res", "/ 150", 26, new Color(0.7f, 0.75f, 0.8f),
@@ -107,6 +115,9 @@ namespace BBL
             UIFactory.Btn(_root, "菜单", new Vector2(1f, 1f), new Vector2(-70f, -52f), new Vector2(110f, 40f),
                           () => { if (GameRoot.I != null) GameRoot.I.LeaveToMenu(); });
 
+            UIFactory.Btn(_root, "键位", new Vector2(1f, 1f), new Vector2(-196f, -52f), new Vector2(110f, 40f),
+                          ToggleButtonLayout);
+
             // 死亡遮罩
             _deathOverlay = UIFactory.FullScreen(_root, "death", new Color(0.4f, 0.02f, 0.02f, 0.32f)).rectTransform;
             _deathText = UIFactory.Label(_deathOverlay, "dt", "", 40, new Color(1f, 0.9f, 0.85f),
@@ -135,6 +146,15 @@ namespace BBL
                 GameRoot.I.OnMatchEnded += ShowResult;
                 GameRoot.I.OnBanner += OnBanner;
             }
+        }
+
+        void ToggleButtonLayout()
+        {
+            if (GameRoot.I == null || GameRoot.I.Controls == null) return;
+            bool on = !GameRoot.I.Controls.EditMode;
+            GameRoot.I.Controls.SetEditMode(on);
+            if (on) FlashEvent("拖动按钮调整位置，再点「键位」保存");
+            else FlashEvent("按键布局已保存");
         }
 
         void OnDestroy()

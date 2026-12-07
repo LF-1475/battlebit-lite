@@ -1,9 +1,28 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace BBL
 {
+    /// <summary>布局编辑模式下的拖动组件。</summary>
+    public class UIDrag : MonoBehaviour, IDragHandler, IBeginDragHandler
+    {
+        public bool Enabled;
+        public RectTransform Rt;
+        public Canvas Canvas;
+
+        public void OnBeginDrag(PointerEventData e) { }
+
+        public void OnDrag(PointerEventData e)
+        {
+            if (!Enabled || Rt == null) return;
+            float s = Canvas != null ? Canvas.scaleFactor : 1f;
+            if (s <= 0.01f) s = 1f;
+            Rt.anchoredPosition += e.delta / s;
+        }
+    }
+
     /// <summary>按住式按钮：不用 uGUI Button，直接吃 Pointer 事件，方便读持续状态。</summary>
     public class HoldButton : MonoBehaviour, IPointerDownHandler, IPointerUpHandler
     {
@@ -53,6 +72,10 @@ namespace BBL
         int _lookFinger = -1;
 
         public bool Active;
+        public bool EditMode { get; private set; }
+
+        readonly Dictionary<string, RectTransform> _buttons = new Dictionary<string, RectTransform>();
+        readonly List<UIDrag> _drags = new List<UIDrag>();
 
         public Vector2 MoveAxis { get { return _move; } }
         public bool FireHeld { get { return _fire != null && _fire.Held; } }
@@ -91,13 +114,17 @@ namespace BBL
             _joyArea = UIFactory.Rect(root, "joy", new Vector2(0f, 0f), new Vector2(0.5f, 0.5f),
                                       new Vector2(178f, 182f), new Vector2(280f, 280f));
             Image joyBg = _joyArea.gameObject.AddComponent<Image>();
-            joyBg.color = new Color(1f, 1f, 1f, 0.07f);
+            joyBg.sprite = UITex.Ring();
+            joyBg.type = Image.Type.Simple;
+            joyBg.color = new Color(1f, 1f, 1f, 0.18f);
             joyBg.raycastTarget = true;
 
             RectTransform handle = UIFactory.Rect(_joyArea, "knob", new Vector2(0.5f, 0.5f),
                                                   new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(104f, 104f));
             Image hi = handle.gameObject.AddComponent<Image>();
-            hi.color = new Color(1f, 1f, 1f, 0.22f);
+            hi.sprite = UITex.Circle();
+            hi.type = Image.Type.Simple;
+            hi.color = new Color(1f, 1f, 1f, 0.26f);
             hi.raycastTarget = false;
             _joyHandle = handle;
 
@@ -106,34 +133,99 @@ namespace BBL
 
             // 动作按钮
             _fire = MakeButton(root, "fire", "开火", new Vector2(1f, 0f), new Vector2(-165f, 155f),
-                               new Vector2(165f, 165f), fireColor, 34);
+                               new Vector2(165f, 165f), fireColor, 34, true);
             _ads = MakeButton(root, "ads", "瞄准", new Vector2(1f, 0f), new Vector2(-162f, 325f),
-                              new Vector2(132f, 82f), btnColor, 24);
+                              new Vector2(132f, 82f), btnColor, 24, false);
             _jump = MakeButton(root, "jump", "跳", new Vector2(1f, 0f), new Vector2(-330f, 120f),
-                               new Vector2(102f, 102f), btnColor, 26);
+                               new Vector2(102f, 102f), btnColor, 26, true);
             _crouch = MakeButton(root, "crouch", "蹲", new Vector2(1f, 0f), new Vector2(-330f, 236f),
-                                 new Vector2(102f, 102f), btnColor, 26);
+                                 new Vector2(102f, 102f), btnColor, 26, true);
             _reload = MakeButton(root, "reload", "换弹", new Vector2(1f, 0f), new Vector2(-320f, 348f),
-                                 new Vector2(112f, 74f), btnColor, 22);
+                                 new Vector2(112f, 74f), btnColor, 22, false);
             _switch = MakeButton(root, "switch", "切枪", new Vector2(1f, 0f), new Vector2(-446f, 346f),
-                                 new Vector2(112f, 74f), btnColor, 22);
+                                 new Vector2(112f, 74f), btnColor, 22, false);
+
+            LoadLayout();
         }
 
         HoldButton MakeButton(RectTransform parent, string name, string label, Vector2 anchor,
-                              Vector2 pos, Vector2 size, Color color, int fontSize)
+                              Vector2 pos, Vector2 size, Color color, int fontSize, bool round)
         {
             RectTransform rt = UIFactory.Rect(parent, name, anchor, new Vector2(0.5f, 0.5f), pos, size);
+
             Image img = rt.gameObject.AddComponent<Image>();
+            img.sprite = round ? UITex.Circle() : UITex.Rounded(0.3f);
+            img.type = round ? Image.Type.Simple : Image.Type.Sliced;
             img.color = color;
             img.raycastTarget = true;
+
+            Outline ol = rt.gameObject.AddComponent<Outline>();
+            ol.effectColor = new Color(1f, 1f, 1f, 0.12f);
+            ol.effectDistance = new Vector2(1f, -1f);
 
             HoldButton hb = rt.gameObject.AddComponent<HoldButton>();
             hb.Bg = img;
 
-            Text t = UIFactory.Label(rt, "l", label, fontSize, new Color(1f, 1f, 1f, 0.85f),
+            Text t = UIFactory.Label(rt, "l", label, fontSize, new Color(1f, 1f, 1f, 0.9f),
                                      new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, TextAnchor.MiddleCenter);
             UIFactory.Fill(t.rectTransform, 2f);
+
+            UIDrag dg = rt.gameObject.AddComponent<UIDrag>();
+            dg.Rt = rt;
+            dg.Canvas = _canvas;
+            _drags.Add(dg);
+            _buttons[name] = rt;
             return hb;
+        }
+
+        public void SetEditMode(bool on)
+        {
+            EditMode = on;
+            for (int i = 0; i < _drags.Count; i++) if (_drags[i] != null) _drags[i].Enabled = on;
+
+            foreach (KeyValuePair<string, RectTransform> kv in _buttons)
+            {
+                Image img = kv.Value.GetComponent<Image>();
+                if (img == null) continue;
+                Color c = img.color;
+                c.a = on ? 0.5f : Mathf.Min(1f, c.a);
+                img.color = on ? new Color(c.r, c.g, c.b, 0.5f) : c;
+            }
+
+            if (!on) SaveLayout();
+        }
+
+        public void SaveLayout( bool write = true)
+        {
+            if (!write) return;
+            foreach (KeyValuePair<string, RectTransform> kv in _buttons)
+            {
+                PlayerPrefs.SetFloat("bbl.btn_" + kv.Key + "_x", kv.Value.anchoredPosition.x);
+                PlayerPrefs.SetFloat("bbl.btn_" + kv.Key + "_y", kv.Value.anchoredPosition.y);
+            }
+            PlayerPrefs.Save();
+        }
+
+        public void LoadLayout()
+        {
+            foreach (KeyValuePair<string, RectTransform> kv in _buttons)
+            {
+                string kx = "bbl.btn_" + kv.Key + "_x";
+                if (!PlayerPrefs.HasKey(kx)) continue;
+                float x = PlayerPrefs.GetFloat(kx, kv.Value.anchoredPosition.x);
+                float y = PlayerPrefs.GetFloat("bbl.btn_" + kv.Key + "_y", kv.Value.anchoredPosition.y);
+                kv.Value.anchoredPosition = new Vector2(x, y);
+            }
+        }
+
+        public void ResetLayout()
+        {
+            foreach (KeyValuePair<string, RectTransform> kv in _buttons)
+            {
+                PlayerPrefs.DeleteKey("bbl.btn_" + kv.Key + "_x");
+                PlayerPrefs.DeleteKey("bbl.btn_" + kv.Key + "_y");
+            }
+            PlayerPrefs.Save();
         }
 
         public void SetActive(bool v)

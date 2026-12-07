@@ -17,6 +17,12 @@ namespace BBL
         {
             if (Target == null || !Target.IsAlive) return;
 
+            if (GameConfig.IsMobilePlatform && Mobile != null && Mobile.EditMode)
+            {
+                Target.Input = InputState.Empty;
+                return;
+            }
+
             InputState s = Target.Input;
             bool mobile = GameConfig.IsMobilePlatform;
 
@@ -33,7 +39,7 @@ namespace BBL
                     Vector2 dl = Mobile.ConsumeLook();
                     float adsMul = Mathf.Lerp(1f, GameConfig.AdsSensitivityScale, CurrentAds());
                     float k = GameConfig.Sensitivity * 0.125f * adsMul;
-                    lookX = dl.x * k;
+                    lookX = dl.x * k * (GameConfig.InvertLookX ? -1f : 1f);
                     lookY = dl.y * k;
                     jump = Mobile.JumpHeld;
                     crouch = Mobile.CrouchHeld;
@@ -55,6 +61,7 @@ namespace BBL
 
                 float adsMul = Mathf.Lerp(1f, GameConfig.AdsSensitivityScale, CurrentAds());
                 lookX = Input.GetAxisRaw("Mouse X") * GameConfig.Sensitivity * adsMul;
+                if (GameConfig.InvertLookX) lookX = -lookX;
                 lookY = -Input.GetAxisRaw("Mouse Y") * GameConfig.Sensitivity * adsMul;
                 if (GameConfig.InvertY) lookY = -lookY;
 

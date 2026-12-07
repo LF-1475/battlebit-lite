@@ -33,6 +33,9 @@ namespace BBL
         public static float Sensitivity = 2.2f;      // 度 / 鼠标单位
         public static float AdsSensitivityScale = 0.6f;
         public static bool InvertY = false;
+        /// <summary>水平视角反转（触屏滑动方向与视角转向相反时打开）。</summary>
+        public static bool InvertLookX = true;
+        public static bool ShowCrosshair = true;
         public static float BotDifficulty = 0.55f;   // 0..1
 
         // ---------- 画质 ----------
@@ -70,6 +73,8 @@ namespace BBL
             TargetFps = PlayerPrefs.GetInt("bbl.fps", 60);
             Sensitivity = PlayerPrefs.GetFloat("bbl.sens", 2.2f);
             BotDifficulty = PlayerPrefs.GetFloat("bbl.botdiff", 0.55f);
+            InvertLookX = PlayerPrefs.GetInt("bbl.invertx", 1) == 1;
+            InvertY = PlayerPrefs.GetInt("bbl.inverty", 0) == 1;
         }
 
         public static void Save()
@@ -79,6 +84,8 @@ namespace BBL
             PlayerPrefs.SetInt("bbl.fps", TargetFps);
             PlayerPrefs.SetFloat("bbl.sens", Sensitivity);
             PlayerPrefs.SetFloat("bbl.botdiff", BotDifficulty);
+            PlayerPrefs.SetInt("bbl.invertx", InvertLookX ? 1 : 0);
+            PlayerPrefs.SetInt("bbl.inverty", InvertY ? 1 : 0);
             PlayerPrefs.Save();
         }
     }
