@@ -23,6 +23,7 @@ namespace BBL
         Text _qualityText;
         Text _fpsText;
         Text _invertText;
+        Text _gyroText;
         Text _localIpText;
         readonly List<string> _ips = new List<string>();
 
@@ -104,7 +105,7 @@ namespace BBL
                           new Vector2(170f, 52f), () => _joinPanel.gameObject.SetActive(false));
 
             // ---- 设置面板 ----
-            _settingsPanel = Panel("设置", 640f, 430f, "手感与画质");
+            _settingsPanel = Panel("设置", 660f, 520f, "手感与画质");
 
             _sensText = UIFactory.Label(_settingsPanel, "sens", "", 22, Color.white,
                                         new Vector2(0.5f, 0.5f), new Vector2(0f, 60f), new Vector2(540f, 40f),
@@ -133,7 +134,15 @@ namespace BBL
                           new Vector2(200f, 48f), ToggleInvertLook);
             UIFactory.Btn(_settingsPanel, "重置键位", new Vector2(0.5f, 0.5f), new Vector2(120f, -238f),
                           new Vector2(160f, 48f), ResetButtons);
-            UIFactory.Btn(_settingsPanel, "完成", new Vector2(0.5f, 0.5f), new Vector2(0f, -300f),
+
+            _gyroText = UIFactory.Label(_settingsPanel, "gyro", "", 22, Color.white,
+                                        new Vector2(0.5f, 0.5f), new Vector2(0f, -288f), new Vector2(540f, 40f),
+                                        TextAnchor.MiddleCenter);
+            UIFactory.Btn(_settingsPanel, "陀螺仪开关", new Vector2(0.5f, 0.5f), new Vector2(-120f, -336f),
+                          new Vector2(180f, 46f), ToggleGyro);
+            UIFactory.Btn(_settingsPanel, "陀螺仪+", new Vector2(0.5f, 0.5f), new Vector2(90f, -336f),
+                          new Vector2(110f, 46f), () => ChangeGyro(0.25f));
+            UIFactory.Btn(_settingsPanel, "完成", new Vector2(0.5f, 0.5f), new Vector2(0f, -392f),
                           new Vector2(170f, 52f), () => { GameConfig.Save(); _settingsPanel.gameObject.SetActive(false); });
 
             BuildLoadoutPanel();
@@ -288,6 +297,20 @@ namespace BBL
             SetStatus(GameConfig.InvertLookX ? "已切换：滑动方向反转" : "已切换：滑动方向常规");
         }
 
+        void ToggleGyro()
+        {
+            GameConfig.GyroAim = !GameConfig.GyroAim;
+            GameConfig.Save();
+            RefreshTexts();
+        }
+
+        void ChangeGyro(float delta)
+        {
+            GameConfig.GyroSens = Mathf.Clamp(GameConfig.GyroSens + delta, 0.25f, 3f);
+            GameConfig.Save();
+            RefreshTexts();
+        }
+
         void ResetButtons()
         {
             if (GameRoot.I != null && GameRoot.I.Controls != null) GameRoot.I.Controls.ResetLayout();
@@ -319,6 +342,9 @@ namespace BBL
                 _fpsText.text = "目标帧率： " + GameConfig.TargetFps;
             if (_invertText != null)
                 _invertText.text = "视角左右： " + (GameConfig.InvertLookX ? "反转" : "常规");
+            if (_gyroText != null)
+                _gyroText.text = "陀螺仪： " + (GameConfig.GyroAim ? "开" : "关") +
+                                 "  灵敏度 " + GameConfig.GyroSens.ToString("0.00");
 
             if (_localIpText != null)
             {

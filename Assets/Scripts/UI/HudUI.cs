@@ -23,6 +23,12 @@ namespace BBL
 
         Image _hpFill;
         Image _hitMarker;
+        Image _scopeMask;
+        RectTransform _scopeCross;
+        RectTransform _redDotRoot;
+        readonly System.Collections.Generic.List<Text> _dmgPool = new System.Collections.Generic.List<Text>();
+        readonly System.Collections.Generic.List<float> _dmgT = new System.Collections.Generic.List<float>();
+        readonly System.Collections.Generic.List<Vector2> _dmgBase = new System.Collections.Generic.List<Vector2>();
         Image _crossT, _crossB, _crossL, _crossR;
         RectTransform _deathOverlay;
         RectTransform _resultPanel;
@@ -60,6 +66,56 @@ namespace BBL
                                        Vector2.zero, new Vector2(44f, 44f));
             _hitMarker.sprite = UITex.Ring();
             _hitMarker.type = Image.Type.Simple;
+
+            // ---------------- 开镜光学 ----------------
+            _scopeMask = UIFactory.FullScreen(_root, "scopeMask", Color.white);
+            _scopeMask.sprite = UITex.ScopeMask();
+            _scopeMask.type = Image.Type.Simple;
+            _scopeMask.preserveAspect = false;
+            _scopeMask.raycastTarget = false;
+            _scopeMask.gameObject.SetActive(false);
+
+            _scopeCross = UIFactory.Rect(_root, "scopeCross", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                                         Vector2.zero, new Vector2(1200f, 1200f));
+            Color crossCol = new Color(0.02f, 0.02f, 0.02f, 0.95f);
+            float gap = 42f, len = 460f;
+            UIFactory.Box(_scopeCross, "vT", crossCol, new Vector2(0.5f, 0.5f), new Vector2(0f, gap + len * 0.5f), new Vector2(1.6f, len));
+            UIFactory.Box(_scopeCross, "vB", crossCol, new Vector2(0.5f, 0.5f), new Vector2(0f, -gap - len * 0.5f), new Vector2(1.6f, len));
+            UIFactory.Box(_scopeCross, "hL", crossCol, new Vector2(0.5f, 0.5f), new Vector2(-gap - len * 0.5f, 0f), new Vector2(len, 1.6f));
+            UIFactory.Box(_scopeCross, "hR", crossCol, new Vector2(0.5f, 0.5f), new Vector2(gap + len * 0.5f, 0f), new Vector2(len, 1.6f));
+            // 刻度
+            for (int i = 1; i <= 3; i++)
+            {
+                float yy = -gap - 46f * i;
+                UIFactory.Box(_scopeCross, "tick" + i, crossCol, new Vector2(0.5f, 0.5f), new Vector2(0f, yy), new Vector2(14f - i * 2f, 1.4f));
+            }
+            _scopeCross.gameObject.SetActive(false);
+
+            _redDotRoot = UIFactory.Rect(_root, "reddot", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                                         Vector2.zero, new Vector2(230f, 230f));
+            Image rdRing = _redDotRoot.gameObject.AddComponent<Image>();
+            rdRing.sprite = UITex.Ring();
+            rdRing.type = Image.Type.Simple;
+            rdRing.color = new Color(0.02f, 0.02f, 0.02f, 0.55f);
+            rdRing.raycastTarget = false;
+            Image rdGlow = UIFactory.Box(_redDotRoot, "glow", new Color(1f, 0.15f, 0.1f, 0.28f),
+                                        new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(22f, 22f));
+            rdGlow.sprite = UITex.Circle();
+            UIFactory.Box(_redDotRoot, "dot", new Color(1f, 0.18f, 0.12f, 1f),
+                          new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(7f, 7f)).sprite = UITex.Circle();
+            _redDotRoot.gameObject.SetActive(false);
+
+            // ---------------- 伤害飘字 ----------------
+            for (int i = 0; i < 8; i++)
+            {
+                Text d = UIFactory.Label(_root, "dmg" + i, "", 30, Color.white,
+                                         new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(200f, 50f),
+                                         TextAnchor.MiddleCenter);
+                d.gameObject.SetActive(false);
+                _dmgPool.Add(d);
+                _dmgT.Add(-1f);
+                _dmgBase.Add(Vector2.zero);
+            }
 
             // 左下血量
             RectTransform hpPanel = UIFactory.Rect(_root, "hpPanel", new Vector2(0f, 0f), new Vector2(0f, 0f),
@@ -190,6 +246,26 @@ namespace BBL
                 _hitMarker.color = head ? new Color(1f, 0.25f, 0.2f, 1f) : new Color(1f, 0.9f, 0.85f, 1f);
         }
 
+        public void ShowDamage(int amount, bool head)
+        {
+            int idx = -1;
+            for (int i = 0; i < _dmgT.Count; i++)
+            {
+                if (_dmgT[i] < 0f) { idx = i; break; }
+            }
+            if (idx < 0) idx = 0;
+
+            Text t = _dmgPool[idx];
+            t.text = "-" + amount;
+            t.fontSize = head ? 42 : 30;
+            t.color = head ? new Color(1f, 0.28f, 0.22f, 1f) : new Color(1f, 0.95f, 0.8f, 1f);
+            t.gameObject.SetActive(true);
+
+            _dmgT[idx] = 0f;
+            _dmgBase[idx] = new Vector2(Random.Range(-70f, 70f), -55f);
+            t.rectTransform.anchoredPosition = _dmgBase[idx];
+        }
+
         public void FlashEvent(string msg)
         {
             if (_eventText != null) _eventText.text = msg;
@@ -275,6 +351,44 @@ namespace BBL
             if (_fpsText != null)
             {
                 _fpsText.text = Mathf.RoundToInt(GameRoot.I.Fps) + " FPS";
+            }
+
+            // ---------------- 开镜光学显隐 ----------------
+            bool adsNow = me.Weapon != null && me.Weapon.AdsLerp > 0.55f;
+            ScopeType st = me.Weapon != null ? me.Weapon.Def.Scope : ScopeType.Iron;
+            bool showScope = adsNow && (st == ScopeType.Scope4x || st == ScopeType.Scope8x);
+            bool showDot = adsNow && st == ScopeType.RedDot;
+
+            if (_scopeMask != null && _scopeMask.gameObject.activeSelf != showScope)
+                _scopeMask.gameObject.SetActive(showScope);
+            if (_scopeCross != null && _scopeCross.gameObject.activeSelf != showScope)
+                _scopeCross.gameObject.SetActive(showScope);
+            if (_redDotRoot != null && _redDotRoot.gameObject.activeSelf != showDot)
+                _redDotRoot.gameObject.SetActive(showDot);
+
+            bool showCross = !showScope && !showDot;
+            if (_crossT != null) _crossT.enabled = showCross;
+            if (_crossB != null) _crossB.enabled = showCross;
+            if (_crossL != null) _crossL.enabled = showCross;
+            if (_crossR != null) _crossR.enabled = showCross;
+
+            // 伤害飘字
+            for (int i = 0; i < _dmgPool.Count; i++)
+            {
+                if (_dmgT[i] < 0f) continue;
+                _dmgT[i] += Time.deltaTime;
+                float k = _dmgT[i] / 0.85f;
+                if (k >= 1f)
+                {
+                    _dmgT[i] = -1f;
+                    if (_dmgPool[i] != null) _dmgPool[i].gameObject.SetActive(false);
+                    continue;
+                }
+                RectTransform rt = _dmgPool[i].rectTransform;
+                rt.anchoredPosition = _dmgBase[i] + new Vector2(0f, k * 110f);
+                Color cc = _dmgPool[i].color;
+                cc.a = 1f - k * k;
+                _dmgPool[i].color = cc;
             }
 
             // 准星散布

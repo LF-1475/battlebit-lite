@@ -36,6 +36,9 @@ namespace BBL
         /// <summary>水平视角反转（触屏滑动方向与视角转向相反时打开）。</summary>
         public static bool InvertLookX = true;
         public static bool ShowCrosshair = true;
+        /// <summary>陀螺仪辅助转动视角。</summary>
+        public static bool GyroAim = true;
+        public static float GyroSens = 1.0f;
 
         /// <summary>玩家在装备界面选的主/副武器 Id。</summary>
         public static byte SelectedPrimary = 1;
@@ -79,6 +82,8 @@ namespace BBL
             BotDifficulty = PlayerPrefs.GetFloat("bbl.botdiff", 0.55f);
             InvertLookX = PlayerPrefs.GetInt("bbl.invertx", 1) == 1;
             InvertY = PlayerPrefs.GetInt("bbl.inverty", 0) == 1;
+            GyroAim = PlayerPrefs.GetInt("bbl.gyro", 1) == 1;
+            GyroSens = PlayerPrefs.GetFloat("bbl.gyrosens", 1f);
             SelectedPrimary = (byte)PlayerPrefs.GetInt("bbl.primary", 1);
             SelectedSecondary = (byte)PlayerPrefs.GetInt("bbl.secondary", 7);
         }
@@ -92,6 +97,8 @@ namespace BBL
             PlayerPrefs.SetFloat("bbl.botdiff", BotDifficulty);
             PlayerPrefs.SetInt("bbl.invertx", InvertLookX ? 1 : 0);
             PlayerPrefs.SetInt("bbl.inverty", InvertY ? 1 : 0);
+            PlayerPrefs.SetInt("bbl.gyro", GyroAim ? 1 : 0);
+            PlayerPrefs.SetFloat("bbl.gyrosens", GyroSens);
             PlayerPrefs.SetInt("bbl.primary", SelectedPrimary);
             PlayerPrefs.SetInt("bbl.secondary", SelectedSecondary);
             PlayerPrefs.Save();

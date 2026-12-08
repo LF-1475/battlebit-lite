@@ -81,12 +81,17 @@ namespace BBL
 
                 if (hit.Valid)
                 {
-                    if (server && hit.Victim != null && hit.Victim.Health != null && hit.Victim.Health.Alive)
+                    // 伤害值在两端都算：客户端用来显示飘字，服务端用来真正扣血
+                    if (hit.Victim != null)
                     {
                         float dmg = def.DamageAtDistance(hit.Distance);
                         if (hit.Part == BodyPart.Head) dmg *= def.HeadshotMultiplier;
                         else if (hit.Part == BodyPart.Limb) dmg *= def.LimbMultiplier;
                         hit.Damage = Mathf.Max(1, Mathf.RoundToInt(dmg));
+                    }
+
+                    if (server && hit.Victim != null && hit.Victim.Health != null && hit.Victim.Health.Alive)
+                    {
                         ApplyDamage(hit.Victim, hit.Damage, shooter, hit.Part, hit.Point);
                     }
                     else if (hit.Victim == null)
@@ -110,7 +115,7 @@ namespace BBL
                 {
                     bool head = primary.Part == BodyPart.Head;
                     if (head) Sfx.HitHead(primary.Point); else Sfx.HitBody(primary.Point);
-                    if (GameRoot.I != null) GameRoot.I.NotifyLocalHit(head);
+                    if (GameRoot.I != null) GameRoot.I.NotifyLocalHit(primary.Damage, head);
                 }
             }
 

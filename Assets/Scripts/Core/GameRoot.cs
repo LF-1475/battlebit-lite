@@ -824,9 +824,13 @@ namespace BBL
             }, false);
         }
 
-        public void NotifyLocalHit(bool headshot)
+        public void NotifyLocalHit(int damage, bool headshot)
         {
-            if (Hud != null) Hud.ShowHitMarker(headshot);
+            if (Hud != null)
+            {
+                Hud.ShowHitMarker(headshot);
+                if (damage > 0) Hud.ShowDamage(damage, headshot);
+            }
         }
 
         // ==================================================================

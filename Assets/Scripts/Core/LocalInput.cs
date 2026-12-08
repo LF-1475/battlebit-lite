@@ -84,6 +84,16 @@ namespace BBL
                 }
             }
 
+            // 陀螺仪辅助（移动端）
+            if (GameConfig.IsMobilePlatform && GameConfig.GyroAim && Input.gyro != null)
+            {
+                if (!Input.gyro.enabled) Input.gyro.enabled = true;
+                Vector3 rate = Input.gyro.rotationRateUnbiased;   // rad/s
+                float gs = GameConfig.GyroSens * 0.85f;
+                lookX += -rate.y * Mathf.Rad2Deg * gs * Time.deltaTime * 3.2f;
+                lookY += -rate.x * Mathf.Rad2Deg * gs * Time.deltaTime * 3.2f;
+            }
+
             s.SetMove(move.x, move.y);
             s.Set(InputState.BJump, jump);
             s.Set(InputState.BCrouch, crouch);

@@ -29,6 +29,7 @@ namespace BBL
         float _spread;
         float _kick;
         float _reloadAnim, _switchAnim;
+        float _reloadRotX, _reloadRotZ, _boltAnim, _boltEnd;
         bool _prevFire;
         bool _prevReload;
         bool _prevSwitch;
@@ -141,6 +142,7 @@ namespace BBL
 
         void HandleFire(bool held, bool down)
         {
+            if (Time.time < _boltEnd) return;          // 栓动未完成，不能开火
             if (Time.time < _nextFire || Time.time < _switchEnd) return;
 
             if (_reloading)
@@ -194,6 +196,13 @@ namespace BBL
 
             _spread = Mathf.Min(Def.SpreadMax, _spread + Def.SpreadPerShot);
             _kick = 1f;
+
+            // 栓动武器：每发之后强制上膛
+            if (Def.BoltTime > 0f)
+            {
+                _boltEnd = Time.time + Def.BoltTime;
+                if (Owner != null && Owner.IsLocal) Sfx.ReloadIn(MuzzlePosition);
+            }
 
             // 客户端：把射击意图上报给主机做权威结算
             if (GameRoot.I != null && !GameRoot.I.IsServerSide && Owner != null && Owner.IsLocal)
@@ -344,19 +353,56 @@ namespace BBL
         {
             if (_weaponRoot == null) return;
 
-            // 换弹：枪下沉 + 侧翻 + 抖动，形成“拔弹匣—上弹匣”的节奏感
-            float reloadTarget = 0f;
+            // 换弹分三段：卸弹匣 → 装弹匣 → 拉栓回位
+            float reloadTarget = 0f, rotXTarget = 0f, rotZTarget = 0f;
             if (_reloading)
             {
                 float total = _reloadEmpty ? Def.ReloadEmptyTime : Def.ReloadTime;
                 float t = 1f - Mathf.Clamp01((_reloadEnd - Time.time) / Mathf.Max(0.01f, total));
-                // 前 35% 下沉，中段抖动，后 25% 回位
-                if (t < 0.35f) reloadTarget = t / 0.35f;
-                else if (t < 0.75f) reloadTarget = 1f;
-                else reloadTarget = 1f - (t - 0.75f) / 0.25f;
-                reloadTarget += Mathf.Sin(t * 40f) * 0.06f * (t > 0.35f ? 1f : 0f);
+
+                if (t < 0.28f)                       // ① 卸弹匣：下沉、侧翻
+                {
+                    float k = t / 0.28f;
+                    reloadTarget = k;
+                    rotZTarget = -34f * k;
+                    rotXTarget = 14f * k;
+                }
+                else if (t < 0.62f)                  // ② 装弹匣：抖动着回正
+                {
+                    float k = (t - 0.28f) / 0.34f;
+                    reloadTarget = 1f - k * 0.34f;
+                    rotZTarget = -34f + 30f * k;
+                    rotXTarget = 14f - 10f * k;
+                    reloadTarget += Mathf.Sin(k * 22f) * 0.04f;
+                }
+                else if (t < 0.86f)                  // ③ 拉栓：枪身前后抽动
+                {
+                    float k = (t - 0.62f) / 0.24f;
+                    float pulse = Mathf.Sin(k * Mathf.PI);
+                    reloadTarget = 0.66f - 0.3f * pulse;
+                    rotZTarget = -4f;
+                    rotXTarget = 4f - 6f * pulse;
+                }
+                else                                 // ④ 回位
+                {
+                    float k = (t - 0.86f) / 0.14f;
+                    reloadTarget = 0.36f * (1f - k);
+                    rotZTarget = -4f * (1f - k);
+                    rotXTarget = 4f * (1f - k);
+                }
             }
-            _reloadAnim = Mathf.Lerp(_reloadAnim, reloadTarget, Time.deltaTime * 16f);
+            _reloadAnim = Mathf.Lerp(_reloadAnim, reloadTarget, Time.deltaTime * 18f);
+            _reloadRotX = Mathf.Lerp(_reloadRotX, rotXTarget, Time.deltaTime * 18f);
+            _reloadRotZ = Mathf.Lerp(_reloadRotZ, rotZTarget, Time.deltaTime * 18f);
+
+            // 栓动上膛动画
+            float boltK = 0f;
+            if (Time.time < _boltEnd)
+            {
+                float p = 1f - (_boltEnd - Time.time) / Mathf.Max(0.01f, Def.BoltTime);
+                boltK = Mathf.Sin(Mathf.Clamp01(p) * Mathf.PI);
+            }
+            _boltAnim = Mathf.Lerp(_boltAnim, boltK, Time.deltaTime * 22f);
 
             // 切枪：新枪从下方抬起
             float switchTarget = 0f;
@@ -371,15 +417,17 @@ namespace BBL
             // 后坐
             pos += Vector3.back * (_kick * 0.045f);
             // 换弹位移
-            pos += Vector3.down * (_reloadAnim * 0.22f) + Vector3.back * (_reloadAnim * 0.06f);
+            pos += Vector3.down * (_reloadAnim * 0.2f) + Vector3.back * (_reloadAnim * 0.05f);
+            // 栓动：轻微前后抽动
+            pos += Vector3.back * (_boltAnim * 0.08f) + Vector3.down * (_boltAnim * 0.03f);
             // 切枪位移
             pos += Vector3.down * (_switchAnim * 0.34f) + Vector3.left * (_switchAnim * 0.12f);
 
             _weaponRoot.localPosition = pos;
             _weaponRoot.localRotation = Quaternion.Euler(
-                -_kick * 2.2f + _reloadAnim * 26f + _switchAnim * 18f,
-                _reloadAnim * 14f,
-                _reloadAnim * 22f + _switchAnim * 10f);
+                -_kick * 2.2f + _reloadRotX + _switchAnim * 18f + _boltAnim * -12f,
+                _reloadAnim * 14f + _boltAnim * 16f,
+                _reloadRotZ + _switchAnim * 10f);
 
             if (Owner != null && Owner.Look != null && Owner.Look.Cam != null)
             {

@@ -4,6 +4,8 @@ namespace BBL
 {
     public enum FireMode { Semi, Burst, Auto }
     public enum WeaponClass { Assault, Carbine, SMG, DMR, Sniper, LMG, Shotgun, Pistol }
+    /// <summary>开镜时的光学类型。</summary>
+    public enum ScopeType { Iron = 0, RedDot = 1, Scope4x = 2, Scope8x = 3 }
 
     /// <summary>
     /// 一把枪的全部数值。纯数据类（不用 ScriptableObject），
@@ -59,6 +61,13 @@ namespace BBL
         public Color Tint = new Color(0.15f, 0.16f, 0.18f);
         public float ModelLength = 0.72f;
         public float TracerSpeed = 260f;
+
+        /// <summary>开镜光学类型（红点 / 4 倍 / 8 倍）。</summary>
+        public ScopeType Scope = ScopeType.RedDot;
+        /// <summary>栓动上膛时间（秒）。大于 0 表示每发后必须拉栓。</summary>
+        public float BoltTime = 0f;
+        /// <summary>开镜时的视野放大倍率（用于 HUD 显示）。</summary>
+        public float ZoomFactor = 1f;
 
         public float FireInterval { get { return 60f / Mathf.Max(1, Rpm); } }
         public bool IsSniper { get { return Class == WeaponClass.Sniper || Class == WeaponClass.DMR; } }
@@ -132,7 +141,8 @@ namespace BBL
                     SpreadPerShot = 0.3f, SpreadMax = 4.2f, SpreadRecover = 4.6f,
                     RecoilUp = 0.52f, RecoilSide = 0.22f,
                     AdsTime = 0.21f, AdsFov = 50f, SwitchTime = 0.5f, MoveSpeedMul = 1f,
-                    Tint = new Color(0.17f, 0.18f, 0.2f), ModelLength = 0.78f
+                    Tint = new Color(0.17f, 0.18f, 0.2f), ModelLength = 0.78f,
+                    Scope = ScopeType.RedDot, ZoomFactor = 1.45f
                 },
                 new WeaponDef {
                     Id = IdSCAR, Name = "SCAR Battle Rifle", ShortName = "SCAR",
@@ -144,7 +154,8 @@ namespace BBL
                     SpreadPerShot = 0.42f, SpreadMax = 4.8f, SpreadRecover = 4.4f,
                     RecoilUp = 0.78f, RecoilSide = 0.32f,
                     AdsTime = 0.25f, AdsFov = 48f, SwitchTime = 0.55f, MoveSpeedMul = 0.97f,
-                    Tint = new Color(0.28f, 0.25f, 0.2f), ModelLength = 0.82f
+                    Tint = new Color(0.28f, 0.25f, 0.2f), ModelLength = 0.82f,
+                    Scope = ScopeType.RedDot, ZoomFactor = 1.5f
                 },
                 new WeaponDef {
                     Id = IdMP7, Name = "MP7 SMG", ShortName = "MP7",
@@ -156,7 +167,8 @@ namespace BBL
                     SpreadPerShot = 0.24f, SpreadMax = 3.6f, SpreadRecover = 5.2f,
                     RecoilUp = 0.3f, RecoilSide = 0.24f,
                     AdsTime = 0.16f, AdsFov = 58f, SwitchTime = 0.36f, MoveSpeedMul = 1.05f,
-                    Tint = new Color(0.13f, 0.14f, 0.15f), ModelLength = 0.5f
+                    Tint = new Color(0.13f, 0.14f, 0.15f), ModelLength = 0.5f,
+                    Scope = ScopeType.RedDot, ZoomFactor = 1.4f
                 },
                 new WeaponDef {
                     Id = IdSVD, Name = "SVD Marksman", ShortName = "SVD",
@@ -168,7 +180,8 @@ namespace BBL
                     SpreadPerShot = 0.6f, SpreadMax = 5f, SpreadRecover = 3.6f,
                     RecoilUp = 1.25f, RecoilSide = 0.45f,
                     AdsTime = 0.33f, AdsFov = 34f, SwitchTime = 0.62f, MoveSpeedMul = 0.94f,
-                    Tint = new Color(0.22f, 0.19f, 0.15f), ModelLength = 1.05f, TracerSpeed = 420f
+                    Tint = new Color(0.22f, 0.19f, 0.15f), ModelLength = 1.05f, TracerSpeed = 420f,
+                    Scope = ScopeType.Scope4x, ZoomFactor = 4f, BoltTime = 0f
                 },
                 new WeaponDef {
                     Id = IdAWM, Name = "AWM Sniper", ShortName = "AWM",
@@ -180,7 +193,8 @@ namespace BBL
                     SpreadPerShot = 0.9f, SpreadMax = 6f, SpreadRecover = 3f,
                     RecoilUp = 2.9f, RecoilSide = 0.7f,
                     AdsTime = 0.45f, AdsFov = 18f, SwitchTime = 0.75f, MoveSpeedMul = 0.9f,
-                    Tint = new Color(0.16f, 0.2f, 0.17f), ModelLength = 1.15f, TracerSpeed = 700f
+                    Tint = new Color(0.16f, 0.2f, 0.17f), ModelLength = 1.15f, TracerSpeed = 700f,
+                    Scope = ScopeType.Scope8x, ZoomFactor = 8f, BoltTime = 0.78f
                 },
                 new WeaponDef {
                     Id = IdM249, Name = "M249 LMG", ShortName = "M249",
@@ -192,7 +206,8 @@ namespace BBL
                     SpreadPerShot = 0.26f, SpreadMax = 5.2f, SpreadRecover = 3.4f,
                     RecoilUp = 0.6f, RecoilSide = 0.45f,
                     AdsTime = 0.42f, AdsFov = 55f, SwitchTime = 0.85f, MoveSpeedMul = 0.85f,
-                    Tint = new Color(0.2f, 0.21f, 0.17f), ModelLength = 1.0f
+                    Tint = new Color(0.2f, 0.21f, 0.17f), ModelLength = 1.0f,
+                    Scope = ScopeType.RedDot, ZoomFactor = 1.45f
                 },
                 new WeaponDef {
                     Id = IdShotgun, Name = "M4 Pump Shotgun", ShortName = "M4SG",
@@ -204,7 +219,8 @@ namespace BBL
                     SpreadPerShot = 0f, SpreadMax = 3.4f, SpreadRecover = 6f,
                     RecoilUp = 2.2f, RecoilSide = 0.5f,
                     AdsTime = 0.28f, AdsFov = 62f, SwitchTime = 0.6f, MoveSpeedMul = 1f,
-                    Tint = new Color(0.19f, 0.19f, 0.2f), ModelLength = 0.9f
+                    Tint = new Color(0.19f, 0.19f, 0.2f), ModelLength = 0.9f,
+                    Scope = ScopeType.RedDot, ZoomFactor = 1.25f
                 },
                 new WeaponDef {
                     Id = IdG17, Name = "G17 Pistol", ShortName = "G17",
@@ -216,7 +232,8 @@ namespace BBL
                     SpreadPerShot = 0.3f, SpreadMax = 3.2f, SpreadRecover = 5.5f,
                     RecoilUp = 0.55f, RecoilSide = 0.2f,
                     AdsTime = 0.12f, AdsFov = 62f, SwitchTime = 0.3f, MoveSpeedMul = 1.02f,
-                    Tint = new Color(0.11f, 0.11f, 0.12f), ModelLength = 0.34f
+                    Tint = new Color(0.11f, 0.11f, 0.12f), ModelLength = 0.34f,
+                    Scope = ScopeType.Iron, ZoomFactor = 1.2f
                 }
             };
         }

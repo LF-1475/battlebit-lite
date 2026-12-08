@@ -138,6 +138,68 @@ namespace BBL
             });
         }
 
+        /// <summary>狙击镜遮罩：中心圆形透明，外围不透明黑。16:9 比例，全屏拉伸后仍是圆。</summary>
+        public static Sprite ScopeMask()
+        {
+            return Cached("scopemask", () =>
+            {
+                int W = 1024, H = 576;
+                Texture2D t = new Texture2D(W, H, TextureFormat.RGBA32, false);
+                t.wrapMode = TextureWrapMode.Clamp;
+                t.filterMode = FilterMode.Bilinear;
+                Color32[] px = new Color32[W * H];
+                float cx = W * 0.5f, cy = H * 0.5f;
+                float r = H * 0.47f;
+                float soft = 2.5f;
+                for (int y = 0; y < H; y++)
+                {
+                    for (int x = 0; x < W; x++)
+                    {
+                        float dx = x - cx, dy = y - cy;
+                        float d = Mathf.Sqrt(dx * dx + dy * dy);
+                        // 圆内透明，圆外黑；边缘柔和过渡
+                        float a = Mathf.Clamp01((d - r) / soft);
+                        // 圆外再渐晕加深
+                        if (a > 0f) a = Mathf.Lerp(0.55f, 1f, a);
+                        px[y * W + x] = new Color32(0, 0, 0, (byte)(a * 255f));
+                    }
+                }
+                t.SetPixels32(px);
+                t.Apply();
+                Sprite sp = Sprite.Create(t, new Rect(0, 0, W, H), new Vector2(0.5f, 0.5f), 100f);
+                sp.name = "scopemask";
+                return sp;
+            });
+        }
+
+        /// <summary>中心透明圆（全屏遮罩用，不带黑边）。</summary>
+        public static Sprite CircleAlpha()
+        {
+            return Cached("circlealpha", () =>
+            {
+                int S = 256;
+                Texture2D t = new Texture2D(S, S, TextureFormat.RGBA32, false);
+                t.wrapMode = TextureWrapMode.Clamp;
+                t.filterMode = FilterMode.Bilinear;
+                Color32[] px = new Color32[S * S];
+                float c = (S - 1) * 0.5f;
+                float r = S * 0.48f;
+                for (int y = 0; y < S; y++)
+                for (int x = 0; x < S; x++)
+                {
+                    float dx = x - c, dy = y - c;
+                    float d = Mathf.Sqrt(dx * dx + dy * dy);
+                    float a = Mathf.Clamp01((r - d) / 2f);
+                    px[y * S + x] = new Color32(255, 255, 255, (byte)(a * 255f));
+                }
+                t.SetPixels32(px);
+                t.Apply();
+                Sprite sp = Sprite.Create(t, new Rect(0, 0, S, S), new Vector2(0.5f, 0.5f), 100f);
+                sp.name = "circlealpha";
+                return sp;
+            });
+        }
+
         static int ColorKey(Color c)
         {
             return (Mathf.RoundToInt(c.r * 255f) << 24) | (Mathf.RoundToInt(c.g * 255f) << 16) |
