@@ -273,6 +273,8 @@ namespace BBL
             _slots[0].Model.SetActive(false);
             _slots[1].Model.SetActive(false);
             _slots[_active].Model.SetActive(true);
+            _slots[0].Model.transform.localScale = Vector3.one;
+            _slots[1].Model.transform.localScale = Vector3.one;
             _switchEnd = Time.time + Def.SwitchTime;
             _reloading = false;
             _burstLeft = 0;
@@ -422,6 +424,18 @@ namespace BBL
             pos += Vector3.back * (_boltAnim * 0.08f) + Vector3.down * (_boltAnim * 0.03f);
             // 切枪位移
             pos += Vector3.down * (_switchAnim * 0.34f) + Vector3.left * (_switchAnim * 0.12f);
+
+            // 开镜时把枪身收掉：眼睛贴镜片，不能有建模挡视线
+            float adsHide = Mathf.InverseLerp(0.72f, 0.96f, AdsLerp);
+            float sc = Mathf.Lerp(1f, 0.02f, adsHide);
+            for (int i = 0; i < 2; i++)
+            {
+                if (_slots[i] == null || _slots[i].Model == null) continue;
+                Vector3 ls = _slots[i].Model.transform.localScale;
+                float want = (i == _active) ? sc : ls.x;
+                if (Mathf.Abs(ls.x - want) > 0.001f)
+                    _slots[i].Model.transform.localScale = new Vector3(want, want, want);
+            }
 
             _weaponRoot.localPosition = pos;
             _weaponRoot.localRotation = Quaternion.Euler(
