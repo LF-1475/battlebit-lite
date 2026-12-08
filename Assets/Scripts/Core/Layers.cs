@@ -9,6 +9,7 @@ namespace BBL
     {
         public const int Hitbox = 8;
         public const int Body = 9;
+        public const int ViewModel = 10;
 
         public const int GroundMask = ~((1 << Hitbox) | (1 << Body));
         public const int ShootMask = ~0;

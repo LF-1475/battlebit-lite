@@ -21,6 +21,8 @@ namespace BBL
         public float RecoilRecoverSpeed = 9f;
 
         public Camera Cam { get; private set; }
+        /// <summary>开镜用的第二相机：只渲染屏幕中心一小块，做真实光学放大。</summary>
+        public Camera ZoomCam;
 
         public void BindCamera(Camera cam)
         {

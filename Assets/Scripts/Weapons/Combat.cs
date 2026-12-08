@@ -116,7 +116,6 @@ namespace BBL
                 {
                     bool head = primary.Part == BodyPart.Head;
                     if (head) Sfx.HitHead(primary.Point); else Sfx.HitBody(primary.Point);
-                    if (Application.isMobilePlatform) Handheld.Vibrate();
                     if (GameRoot.I != null) GameRoot.I.NotifyLocalHit(primary.Damage, head);
                 }
             }

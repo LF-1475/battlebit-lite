@@ -98,6 +98,24 @@ namespace BBL
                 cam.cullingMask = ~0;
                 camGo.AddComponent<AudioListener>();
                 camGo.AddComponent<PostFx>();
+
+                // 光学瞄具：第二相机渲染屏幕中心区域，FOV 更小 => 真实放大
+                GameObject zoomGo = new GameObject("ZoomCam");
+                zoomGo.transform.SetParent(camGo.transform, false);
+                Camera zc = zoomGo.AddComponent<Camera>();
+                zc.clearFlags = CameraClearFlags.SolidColor;
+                zc.backgroundColor = new Color(0.02f, 0.02f, 0.025f);
+                zc.cullingMask = ~(1 << Layers.ViewModel);
+                zc.depth = 1f;
+                zc.nearClipPlane = 0.02f;
+                zc.farClipPlane = 600f;
+                zc.fieldOfView = 18f;
+                zc.rect = new Rect(0.16f, 0.14f, 0.68f, 0.72f);
+                zc.enabled = false;
+                zc.allowHDR = false;
+                zc.allowMSAA = false;
+                look.ZoomCam = zc;
+
                 look.BindCamera(cam);
             }
 

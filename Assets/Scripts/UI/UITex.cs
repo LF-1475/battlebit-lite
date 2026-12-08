@@ -149,19 +149,23 @@ namespace BBL
                 t.filterMode = FilterMode.Bilinear;
                 Color32[] px = new Color32[W * H];
                 float cx = W * 0.5f, cy = H * 0.5f;
-                float r = H * 0.47f;
-                float soft = 2.5f;
+                float r = H * 0.31f;
+                float soft = 6f;
                 for (int y = 0; y < H; y++)
                 {
                     for (int x = 0; x < W; x++)
                     {
                         float dx = x - cx, dy = y - cy;
                         float d = Mathf.Sqrt(dx * dx + dy * dy);
-                        // 圆内透明，圆外黑；边缘柔和过渡
-                        float a = Mathf.Clamp01((d - r) / soft);
-                        // 圆外再渐晕加深
-                        if (a > 0f) a = Mathf.Lerp(0.55f, 1f, a);
-                        px[y * W + x] = new Color32(0, 0, 0, (byte)(a * 255f));
+                        // 圆外纯黑；圆内靠近边缘有一圈镜筒暗角
+                        float a;
+                        if (d > r) a = Mathf.Lerp(0.72f, 1f, Mathf.Clamp01((d - r) / soft));
+                        else
+                        {
+                            float edge = Mathf.Clamp01((r - d) / (r * 0.22f));
+                            a = Mathf.Lerp(0.62f, 0f, edge);   // 镜筒内壁阴影
+                        }
+                        px[y * W + x] = new Color32(0, 0, 0, (byte)(Mathf.Clamp01(a) * 255f));
                     }
                 }
                 t.SetPixels32(px);

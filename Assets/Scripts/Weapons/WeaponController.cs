@@ -446,8 +446,25 @@ namespace BBL
 
             if (Owner != null && Owner.Look != null && Owner.Look.Cam != null)
             {
-                float fov = Mathf.Lerp(Owner.Look.BaseFov, Def.AdsFov, AdsLerp);
-                Owner.Look.Cam.fieldOfView = fov;
+                bool optical = Def.Scope == ScopeType.Scope4x || Def.Scope == ScopeType.Scope8x;
+                Camera zoom = Owner.Look.ZoomCam;
+
+                if (optical)
+                {
+                    // 主相机保持正常视野，中心用第二相机放大 => 真正的镜片效果
+                    Owner.Look.Cam.fieldOfView = Owner.Look.BaseFov;
+                    if (zoom != null)
+                    {
+                        bool want = AdsLerp > 0.5f;
+                        if (zoom.enabled != want) zoom.enabled = want;
+                        if (want) zoom.fieldOfView = Def.AdsFov;
+                    }
+                }
+                else
+                {
+                    if (zoom != null && zoom.enabled) zoom.enabled = false;
+                    Owner.Look.Cam.fieldOfView = Mathf.Lerp(Owner.Look.BaseFov, Def.AdsFov, AdsLerp);
+                }
             }
         }
 
@@ -482,6 +499,10 @@ namespace BBL
                 default: BuildPistol(t, L, body, dark, metal, accent); break;
             }
 
+            // 视图模型整体缩小，避免第一人称下显得过大、零件互相穿插
+            root.transform.localScale = Vector3.one * 0.82f;
+            // 放进 ViewModel 层，光学相机不渲染它
+            Lib.SetLayerRecursive(root, Layers.ViewModel);
             Lib.Node(t, "MuzzleTip", new Vector3(0f, 0.012f, L * 0.96f));
             return root;
         }
@@ -493,10 +514,6 @@ namespace BBL
             Lib.Box(t, "Upper", new Vector3(0f, 0.028f, L * 0.16f), new Vector3(0.052f, 0.05f, L * 0.42f), body, false);
             Lib.Box(t, "Lower", new Vector3(0f, -0.022f, L * 0.12f), new Vector3(0.048f, 0.048f, L * 0.3f), dark, false);
             Lib.Box(t, "Handguard", new Vector3(0f, 0.026f, L * 0.5f), new Vector3(0.052f, 0.052f, L * 0.34f), dark, false);
-            // 护木散热槽
-            for (int i = 0; i < 4; i++)
-                Lib.Box(t, "Vent" + i, new Vector3(0f, 0.026f, L * (0.38f + i * 0.07f)),
-                        new Vector3(0.056f, 0.012f, L * 0.035f), metal, false);
             Lib.Box(t, "Barrel", new Vector3(0f, 0.024f, L * 0.8f), new Vector3(0.02f, 0.02f, L * 0.22f), metal, false);
             Lib.Box(t, "FlashHider", new Vector3(0f, 0.024f, L * 0.93f), new Vector3(0.03f, 0.03f, L * 0.06f), dark, false);
             // 弧形弹匣（两段斜叠）
