@@ -77,19 +77,20 @@ namespace BBL
             {
                 Vector3 d = WeaponDef.ApplySpread(dir, spreadDeg, Random.value, Random.value);
                 ShotHit hit = Cast(eyeOrigin, d, def.MaxRange, shooter);
+
+                // 先算伤害，再拷贝到 primary（否则 primary.Damage 永远是 0）
+                if (hit.Valid && hit.Victim != null)
+                {
+                    float dmg = def.DamageAtDistance(hit.Distance);
+                    if (hit.Part == BodyPart.Head) dmg *= def.HeadshotMultiplier;
+                    else if (hit.Part == BodyPart.Limb) dmg *= def.LimbMultiplier;
+                    hit.Damage = Mathf.Max(1, Mathf.RoundToInt(dmg));
+                }
+
                 if (p == 0) primary = hit;
 
                 if (hit.Valid)
                 {
-                    // 伤害值在两端都算：客户端用来显示飘字，服务端用来真正扣血
-                    if (hit.Victim != null)
-                    {
-                        float dmg = def.DamageAtDistance(hit.Distance);
-                        if (hit.Part == BodyPart.Head) dmg *= def.HeadshotMultiplier;
-                        else if (hit.Part == BodyPart.Limb) dmg *= def.LimbMultiplier;
-                        hit.Damage = Mathf.Max(1, Mathf.RoundToInt(dmg));
-                    }
-
                     if (server && hit.Victim != null && hit.Victim.Health != null && hit.Victim.Health.Alive)
                     {
                         ApplyDamage(hit.Victim, hit.Damage, shooter, hit.Part, hit.Point);
@@ -115,6 +116,7 @@ namespace BBL
                 {
                     bool head = primary.Part == BodyPart.Head;
                     if (head) Sfx.HitHead(primary.Point); else Sfx.HitBody(primary.Point);
+                    if (Application.isMobilePlatform) Handheld.Vibrate();
                     if (GameRoot.I != null) GameRoot.I.NotifyLocalHit(primary.Damage, head);
                 }
             }

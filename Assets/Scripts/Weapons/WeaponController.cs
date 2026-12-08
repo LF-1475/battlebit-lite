@@ -425,9 +425,10 @@ namespace BBL
             // 切枪位移
             pos += Vector3.down * (_switchAnim * 0.34f) + Vector3.left * (_switchAnim * 0.12f);
 
-            // 开镜时把枪身收掉：眼睛贴镜片，不能有建模挡视线
-            float adsHide = Mathf.InverseLerp(0.72f, 0.96f, AdsLerp);
-            float sc = Mathf.Lerp(1f, 0.02f, adsHide);
+            // 开镜：保留枪身（镜框是中空的，能透视），只做轻微收拢与下移
+            float adsHide = Mathf.InverseLerp(0.55f, 1f, AdsLerp);
+            float sc = Mathf.Lerp(1f, 0.78f, adsHide);
+            pos += Vector3.down * (adsHide * 0.028f);
             for (int i = 0; i < 2; i++)
             {
                 if (_slots[i] == null || _slots[i].Model == null) continue;
@@ -461,40 +462,204 @@ namespace BBL
 
             Material body = Lib.Lit(def.Tint, 0.32f, 0.15f);
             Material dark = Lib.Lit(new Color(0.09f, 0.09f, 0.1f), 0.25f, 0.1f);
+            Material metal = Lib.Lit(new Color(0.33f, 0.34f, 0.36f), 0.55f, 0.55f);
+            Material wood = Lib.Lit(new Color(0.44f, 0.27f, 0.14f), 0.08f);
             Material accent = Lib.Lit(new Color(0.75f, 0.66f, 0.3f), 0.4f, 0.3f);
+            Material lens = Lib.Lit(new Color(0.12f, 0.28f, 0.34f), 0.9f, 0.7f);
+
+            Transform t = root.transform;
             float L = def.ModelLength;
 
-            Lib.Box(root.transform, "Receiver", new Vector3(0f, 0f, L * 0.12f),
-                    new Vector3(0.07f, 0.1f, L * 0.55f), body, false);
-            Lib.Box(root.transform, "Handguard", new Vector3(0f, 0.005f, L * 0.5f),
-                    new Vector3(0.058f, 0.07f, L * 0.32f), dark, false);
-            Lib.Box(root.transform, "Barrel", new Vector3(0f, 0.012f, L * 0.78f),
-                    new Vector3(0.026f, 0.026f, L * 0.24f), dark, false);
-            Lib.Box(root.transform, "Magazine", new Vector3(0f, -0.105f, L * 0.06f),
-                    new Vector3(0.052f, 0.16f, 0.075f), dark, false);
-            Lib.Box(root.transform, "Grip", new Vector3(0f, -0.095f, L * -0.08f),
-                    new Vector3(0.048f, 0.13f, 0.06f), dark, false);
-            Lib.Box(root.transform, "Stock", new Vector3(0f, 0.005f, L * -0.3f),
-                    new Vector3(0.05f, 0.075f, L * 0.24f), body, false);
-
-            // 瞄具
-            if (def.IsSniper)
+            switch (def.Id)
             {
-                Lib.Box(root.transform, "Scope", new Vector3(0f, 0.085f, L * 0.16f),
-                        new Vector3(0.035f, 0.045f, L * 0.34f), dark, false);
-                Lib.Box(root.transform, "ScopeLens", new Vector3(0f, 0.085f, L * 0.33f),
-                        new Vector3(0.03f, 0.03f, 0.01f), accent, false);
-            }
-            else
-            {
-                Lib.Box(root.transform, "Rail", new Vector3(0f, 0.065f, L * 0.2f),
-                        new Vector3(0.02f, 0.014f, L * 0.3f), dark, false);
-                Lib.Box(root.transform, "Sight", new Vector3(0f, 0.082f, L * 0.12f),
-                        new Vector3(0.014f, 0.022f, 0.014f), accent, false);
+                case WeaponCatalog.IdAR: BuildAR15(t, L, body, dark, metal, accent, lens); break;
+                case WeaponCatalog.IdSCAR: BuildSCAR(t, L, body, dark, metal, accent, lens); break;
+                case WeaponCatalog.IdMP7: BuildMP7(t, L, body, dark, metal, accent, lens); break;
+                case WeaponCatalog.IdSVD: BuildSVD(t, L, body, dark, metal, wood, accent, lens); break;
+                case WeaponCatalog.IdAWM: BuildAWM(t, L, body, dark, metal, accent, lens); break;
+                case WeaponCatalog.IdM249: BuildM249(t, L, body, dark, metal, accent, lens); break;
+                case WeaponCatalog.IdShotgun: BuildShotgun(t, L, body, dark, metal, accent, lens); break;
+                default: BuildPistol(t, L, body, dark, metal, accent); break;
             }
 
-            Transform tip = Lib.Node(root.transform, "MuzzleTip", new Vector3(0f, 0.012f, L * 0.92f));
+            Lib.Node(t, "MuzzleTip", new Vector3(0f, 0.012f, L * 0.96f));
             return root;
+        }
+
+        // ---------------- 各枪原型 ----------------
+        static void BuildAR15(Transform t, float L, Material body, Material dark, Material metal,
+                              Material accent, Material lens)
+        {
+            Lib.Box(t, "Upper", new Vector3(0f, 0.028f, L * 0.16f), new Vector3(0.052f, 0.05f, L * 0.42f), body, false);
+            Lib.Box(t, "Lower", new Vector3(0f, -0.022f, L * 0.12f), new Vector3(0.048f, 0.048f, L * 0.3f), dark, false);
+            Lib.Box(t, "Handguard", new Vector3(0f, 0.026f, L * 0.5f), new Vector3(0.052f, 0.052f, L * 0.34f), dark, false);
+            // 护木散热槽
+            for (int i = 0; i < 4; i++)
+                Lib.Box(t, "Vent" + i, new Vector3(0f, 0.026f, L * (0.38f + i * 0.07f)),
+                        new Vector3(0.056f, 0.012f, L * 0.035f), metal, false);
+            Lib.Box(t, "Barrel", new Vector3(0f, 0.024f, L * 0.8f), new Vector3(0.02f, 0.02f, L * 0.22f), metal, false);
+            Lib.Box(t, "FlashHider", new Vector3(0f, 0.024f, L * 0.93f), new Vector3(0.03f, 0.03f, L * 0.06f), dark, false);
+            // 弧形弹匣（两段斜叠）
+            Lib.Box(t, "MagA", new Vector3(0f, -0.1f, L * 0.09f), new Vector3(0.048f, 0.11f, 0.075f), dark, false);
+            Lib.Box(t, "MagB", new Vector3(0f, -0.19f, L * 0.11f), new Vector3(0.046f, 0.09f, 0.07f), dark, false);
+            Lib.Box(t, "Grip", new Vector3(0f, -0.09f, L * -0.04f), new Vector3(0.042f, 0.12f, 0.055f), dark, false);
+            Lib.Box(t, "Stock", new Vector3(0f, 0.005f, L * -0.3f), new Vector3(0.044f, 0.075f, L * 0.26f), body, false);
+            Lib.Box(t, "StockPad", new Vector3(0f, 0.005f, L * -0.44f), new Vector3(0.05f, 0.09f, 0.03f), dark, false);
+            // 导轨 + 红点
+            Lib.Box(t, "Rail", new Vector3(0f, 0.062f, L * 0.16f), new Vector3(0.022f, 0.012f, L * 0.34f), metal, false);
+            BuildRedDot(t, new Vector3(0f, 0.085f, L * 0.1f), dark, lens);
+        }
+
+        static void BuildSCAR(Transform t, float L, Material body, Material dark, Material metal,
+                              Material accent, Material lens)
+        {
+            Lib.Box(t, "Receiver", new Vector3(0f, 0.03f, L * 0.18f), new Vector3(0.064f, 0.062f, L * 0.46f), body, false);
+            Lib.Box(t, "Handguard", new Vector3(0f, 0.028f, L * 0.52f), new Vector3(0.058f, 0.056f, L * 0.3f), dark, false);
+            Lib.Box(t, "Barrel", new Vector3(0f, 0.026f, L * 0.82f), new Vector3(0.022f, 0.022f, L * 0.2f), metal, false);
+            Lib.Box(t, "Muzzle", new Vector3(0f, 0.026f, L * 0.94f), new Vector3(0.032f, 0.032f, L * 0.06f), dark, false);
+            Lib.Box(t, "Mag", new Vector3(0f, -0.105f, L * 0.1f), new Vector3(0.05f, 0.17f, 0.08f), dark, false);
+            Lib.Box(t, "Grip", new Vector3(0f, -0.095f, L * -0.03f), new Vector3(0.044f, 0.13f, 0.058f), dark, false);
+            // 侧拉机柄
+            Lib.Box(t, "Charging", new Vector3(-0.042f, 0.04f, L * 0.06f), new Vector3(0.022f, 0.014f, 0.05f), metal, false);
+            // 折叠托（骨架式）
+            Lib.Box(t, "StockTop", new Vector3(0f, 0.055f, L * -0.3f), new Vector3(0.04f, 0.016f, L * 0.3f), dark, false);
+            Lib.Box(t, "StockBot", new Vector3(0f, -0.02f, L * -0.3f), new Vector3(0.04f, 0.016f, L * 0.3f), dark, false);
+            Lib.Box(t, "StockEnd", new Vector3(0f, 0.018f, L * -0.44f), new Vector3(0.045f, 0.09f, 0.025f), dark, false);
+            Lib.Box(t, "Rail", new Vector3(0f, 0.068f, L * 0.18f), new Vector3(0.022f, 0.012f, L * 0.36f), metal, false);
+            BuildRedDot(t, new Vector3(0f, 0.092f, L * 0.11f), dark, lens);
+        }
+
+        static void BuildMP7(Transform t, float L, Material body, Material dark, Material metal,
+                             Material accent, Material lens)
+        {
+            Lib.Box(t, "Receiver", new Vector3(0f, 0.02f, L * 0.2f), new Vector3(0.05f, 0.075f, L * 0.3f), body, false);
+            Lib.Box(t, "FrontGrip", new Vector3(0f, -0.05f, L * 0.34f), new Vector3(0.035f, 0.075f, 0.06f), dark, false);
+            Lib.Box(t, "Barrel", new Vector3(0f, 0.02f, L * 0.62f), new Vector3(0.018f, 0.018f, L * 0.24f), metal, false);
+            Lib.Box(t, "Grip", new Vector3(0f, -0.075f, L * 0.06f), new Vector3(0.042f, 0.13f, 0.06f), dark, false);
+            // 弹匣插在握把里
+            Lib.Box(t, "Mag", new Vector3(0f, -0.17f, L * 0.06f), new Vector3(0.038f, 0.12f, 0.052f), dark, false);
+            // 折叠托（细杆）
+            Lib.Box(t, "StockBar", new Vector3(0f, 0.03f, L * -0.16f), new Vector3(0.02f, 0.02f, L * 0.24f), metal, false);
+            Lib.Box(t, "StockPad", new Vector3(0f, 0.02f, L * -0.29f), new Vector3(0.045f, 0.07f, 0.02f), dark, false);
+            Lib.Box(t, "Rail", new Vector3(0f, 0.062f, L * 0.22f), new Vector3(0.02f, 0.01f, L * 0.24f), metal, false);
+            BuildRedDot(t, new Vector3(0f, 0.082f, L * 0.16f), dark, lens);
+        }
+
+        static void BuildSVD(Transform t, float L, Material body, Material dark, Material metal,
+                             Material wood, Material accent, Material lens)
+        {
+            // 木托 + 木护木
+            Lib.Box(t, "Stock", new Vector3(0f, 0f, L * -0.3f), new Vector3(0.05f, 0.085f, L * 0.34f), wood, false);
+            Lib.Box(t, "Cheek", new Vector3(0f, 0.06f, L * -0.34f), new Vector3(0.045f, 0.04f, L * 0.16f), wood, false);
+            Lib.Box(t, "Grip", new Vector3(0f, -0.085f, L * -0.05f), new Vector3(0.042f, 0.12f, 0.055f), wood, false);
+            Lib.Box(t, "Receiver", new Vector3(0f, 0.025f, L * 0.12f), new Vector3(0.05f, 0.06f, L * 0.4f), body, false);
+            Lib.Box(t, "Handguard", new Vector3(0f, 0.02f, L * 0.48f), new Vector3(0.05f, 0.05f, L * 0.3f), wood, false);
+            Lib.Box(t, "Barrel", new Vector3(0f, 0.02f, L * 0.78f), new Vector3(0.019f, 0.019f, L * 0.28f), metal, false);
+            Lib.Box(t, "Mag", new Vector3(0f, -0.09f, L * 0.1f), new Vector3(0.042f, 0.12f, 0.07f), dark, false);
+            // PU 镜（长筒）
+            BuildScope(t, new Vector3(0f, 0.1f, L * 0.14f), 0.032f, L * 0.36f, dark, metal, lens);
+        }
+
+        static void BuildAWM(Transform t, float L, Material body, Material dark, Material metal,
+                             Material accent, Material lens)
+        {
+            Lib.Box(t, "Stock", new Vector3(0f, -0.01f, L * -0.28f), new Vector3(0.056f, 0.09f, L * 0.36f), body, false);
+            Lib.Box(t, "Cheek", new Vector3(0f, 0.055f, L * -0.3f), new Vector3(0.05f, 0.045f, L * 0.18f), body, false);
+            Lib.Box(t, "Grip", new Vector3(0f, -0.09f, L * -0.02f), new Vector3(0.044f, 0.13f, 0.058f), dark, false);
+            Lib.Box(t, "Receiver", new Vector3(0f, 0.025f, L * 0.14f), new Vector3(0.052f, 0.06f, L * 0.38f), body, false);
+            Lib.Box(t, "Barrel", new Vector3(0f, 0.022f, L * 0.62f), new Vector3(0.024f, 0.024f, L * 0.46f), metal, false);
+            Lib.Box(t, "Brake", new Vector3(0f, 0.022f, L * 0.88f), new Vector3(0.036f, 0.036f, 0.07f), dark, false);
+            Lib.Box(t, "Mag", new Vector3(0f, -0.08f, L * 0.12f), new Vector3(0.045f, 0.09f, 0.07f), dark, false);
+            // 两脚架
+            Lib.Box(t, "BipodL", new Vector3(-0.05f, -0.05f, L * 0.62f), new Vector3(0.014f, 0.1f, 0.014f), dark, false);
+            Lib.Box(t, "BipodR", new Vector3(0.05f, -0.05f, L * 0.62f), new Vector3(0.014f, 0.1f, 0.014f), dark, false);
+            // 大倍镜
+            BuildScope(t, new Vector3(0f, 0.105f, L * 0.16f), 0.042f, L * 0.42f, dark, metal, lens);
+            // 物镜遮光罩
+            Lib.Box(t, "SunShade", new Vector3(0f, 0.105f, L * 0.42f), new Vector3(0.052f, 0.052f, 0.06f), dark, false);
+        }
+
+        static void BuildM249(Transform t, float L, Material body, Material dark, Material metal,
+                              Material accent, Material lens)
+        {
+            Lib.Box(t, "Receiver", new Vector3(0f, 0.03f, L * 0.16f), new Vector3(0.075f, 0.085f, L * 0.46f), body, false);
+            Lib.Box(t, "Barrel", new Vector3(0f, 0.03f, L * 0.62f), new Vector3(0.03f, 0.03f, L * 0.44f), metal, false);
+            Lib.Box(t, "CarryHandle", new Vector3(0f, 0.09f, L * 0.4f), new Vector3(0.02f, 0.03f, L * 0.2f), dark, false);
+            // 弹箱
+            Lib.Box(t, "AmmoBox", new Vector3(-0.085f, -0.075f, L * 0.12f), new Vector3(0.11f, 0.13f, 0.16f), dark, false);
+            Lib.Box(t, "AmmoBelt", new Vector3(-0.03f, -0.02f, L * 0.14f), new Vector3(0.03f, 0.02f, 0.09f), accent, false);
+            Lib.Box(t, "Grip", new Vector3(0f, -0.1f, L * -0.02f), new Vector3(0.045f, 0.13f, 0.06f), dark, false);
+            // 折叠托
+            Lib.Box(t, "StockBar", new Vector3(0f, 0.035f, L * -0.2f), new Vector3(0.03f, 0.03f, L * 0.26f), dark, false);
+            Lib.Box(t, "StockPad", new Vector3(0f, 0.03f, L * -0.34f), new Vector3(0.05f, 0.09f, 0.025f), dark, false);
+            // 两脚架
+            Lib.Box(t, "BipodL", new Vector3(-0.06f, -0.06f, L * 0.66f), new Vector3(0.016f, 0.12f, 0.016f), dark, false);
+            Lib.Box(t, "BipodR", new Vector3(0.06f, -0.06f, L * 0.66f), new Vector3(0.016f, 0.12f, 0.016f), dark, false);
+            BuildRedDot(t, new Vector3(0f, 0.115f, L * 0.14f), dark, lens);
+        }
+
+        static void BuildShotgun(Transform t, float L, Material body, Material dark, Material metal,
+                                 Material accent, Material lens)
+        {
+            Lib.Box(t, "Receiver", new Vector3(0f, 0.02f, L * 0.18f), new Vector3(0.055f, 0.07f, L * 0.36f), body, false);
+            Lib.Box(t, "Barrel", new Vector3(0f, 0.035f, L * 0.62f), new Vector3(0.028f, 0.028f, L * 0.44f), metal, false);
+            // 管状弹仓
+            Lib.Box(t, "Tube", new Vector3(0f, -0.012f, L * 0.6f), new Vector3(0.024f, 0.024f, L * 0.4f), metal, false);
+            // 泵动护木
+            Lib.Box(t, "Pump", new Vector3(0f, 0.008f, L * 0.42f), new Vector3(0.06f, 0.06f, 0.16f), dark, false);
+            Lib.Box(t, "Grip", new Vector3(0f, -0.085f, L * -0.02f), new Vector3(0.044f, 0.12f, 0.055f), body, false);
+            Lib.Box(t, "Stock", new Vector3(0f, 0.005f, L * -0.26f), new Vector3(0.05f, 0.08f, L * 0.28f), body, false);
+            BuildRedDot(t, new Vector3(0f, 0.078f, L * 0.14f), dark, lens);
+        }
+
+        static void BuildPistol(Transform t, float L, Material body, Material dark, Material metal,
+                                Material accent)
+        {
+            Lib.Box(t, "Slide", new Vector3(0f, 0.02f, L * 0.3f), new Vector3(0.032f, 0.046f, L * 0.7f), body, false);
+            Lib.Box(t, "Frame", new Vector3(0f, -0.012f, L * 0.26f), new Vector3(0.03f, 0.03f, L * 0.5f), dark, false);
+            Lib.Box(t, "BarrelTip", new Vector3(0f, 0.02f, L * 0.66f), new Vector3(0.022f, 0.022f, 0.012f), metal, false);
+            // 握把（后倾）
+            Lib.Box(t, "Grip", new Vector3(0f, -0.08f, L * -0.02f), new Vector3(0.032f, 0.13f, 0.05f), dark, false);
+            Lib.Box(t, "TriggerGuard", new Vector3(0f, -0.035f, L * 0.12f), new Vector3(0.026f, 0.022f, 0.04f), dark, false);
+            Lib.Box(t, "SightFront", new Vector3(0f, 0.048f, L * 0.58f), new Vector3(0.008f, 0.012f, 0.012f), accent, false);
+            Lib.Box(t, "SightRear", new Vector3(0f, 0.048f, L * 0.06f), new Vector3(0.02f, 0.01f, 0.012f), accent, false);
+        }
+
+        // ---------------- 瞄具 ----------------
+        /// <summary>红点：中空方框 + 内圈，能透视。</summary>
+        static void BuildRedDot(Transform t, Vector3 pos, Material dark, Material lens)
+        {
+            float w = 0.032f, th = 0.006f;
+            Lib.Box(t, "RD_Base", pos + new Vector3(0f, -0.014f, 0f), new Vector3(0.03f, 0.012f, 0.05f), dark, false);
+            Lib.Box(t, "RD_Top", pos + new Vector3(0f, w * 0.5f, 0f), new Vector3(0.038f, th, 0.012f), dark, false);
+            Lib.Box(t, "RD_Bot", pos + new Vector3(0f, -w * 0.5f, 0f), new Vector3(0.038f, th, 0.012f), dark, false);
+            Lib.Box(t, "RD_L", pos + new Vector3(-0.017f, 0f, 0f), new Vector3(th, w, 0.012f), dark, false);
+            Lib.Box(t, "RD_R", pos + new Vector3(0.017f, 0f, 0f), new Vector3(th, w, 0.012f), dark, false);
+            // 镜片（半透明感用深色，不挡视线）
+            Lib.Box(t, "RD_Lens", pos + new Vector3(0f, 0f, 0.008f), new Vector3(0.028f, w, 0.002f), lens, false);
+        }
+
+        /// <summary>高倍镜：长筒 + 中空镜框，前后通透。</summary>
+        static void BuildScope(Transform t, Vector3 pos, float radius, float length, Material dark,
+                               Material metal, Material lens)
+        {
+            float r = radius;
+            float inner = r * 0.62f;
+            // 筒身（四片围成方筒，中空）
+            Lib.Box(t, "Sc_Top", pos + new Vector3(0f, r, 0f), new Vector3(r * 2f, 0.008f, length), dark, false);
+            Lib.Box(t, "Sc_Bot", pos + new Vector3(0f, -r, 0f), new Vector3(r * 2f, 0.008f, length), dark, false);
+            Lib.Box(t, "Sc_L", pos + new Vector3(-r, 0f, 0f), new Vector3(0.008f, r * 2f, length), dark, false);
+            Lib.Box(t, "Sc_R", pos + new Vector3(r, 0f, 0f), new Vector3(0.008f, r * 2f, length), dark, false);
+            // 前后镜框
+            Lib.Box(t, "Sc_Front", pos + new Vector3(0f, 0f, length * 0.5f), new Vector3(r * 2.2f, r * 2.2f, 0.01f), metal, false);
+            Lib.Box(t, "Sc_Rear", pos + new Vector3(0f, 0f, -length * 0.5f), new Vector3(r * 2.2f, r * 2.2f, 0.01f), dark, false);
+            // 镜片（薄，深色，不遮挡）
+            Lib.Box(t, "Sc_Lens", pos + new Vector3(0f, 0f, length * 0.5f + 0.006f), new Vector3(inner * 2f, inner * 2f, 0.002f), lens, false);
+            // 支架
+            Lib.Box(t, "Sc_MountA", pos + new Vector3(0f, -r - 0.02f, -length * 0.25f), new Vector3(0.03f, 0.04f, 0.02f), dark, false);
+            Lib.Box(t, "Sc_MountB", pos + new Vector3(0f, -r - 0.02f, length * 0.25f), new Vector3(0.03f, 0.04f, 0.02f), dark, false);
+            // 归零旋钮
+            Lib.Box(t, "Sc_Turret", pos + new Vector3(0f, r + 0.012f, 0f), new Vector3(0.02f, 0.02f, 0.02f), metal, false);
         }
     }
 }

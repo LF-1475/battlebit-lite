@@ -15,10 +15,10 @@ namespace BBL
         float _hurt;
         Camera _cam;
 
-        public float Saturation = 1.12f;
-        public float Contrast = 1.09f;
-        public float Vignette = 0.85f;
-        public float Sharpen = 0.25f;
+        public float Saturation = 1.18f;
+        public float Contrast = 1.14f;
+        public float Vignette = 0.95f;
+        public float Sharpen = 0.38f;
 
         void Awake()
         {
