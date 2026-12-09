@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Net;
 using UnityEngine;
 
 namespace BBL
@@ -31,6 +32,15 @@ namespace BBL
         public float BannerUntil;
         public string StatusText = "";
         public string LastError = "";
+        /// <summary>网络诊断文本，直接显示在 HUD 顶部。</summary>
+        public string NetStatus = "";
+        NetSocket _scanSock;
+        public readonly List<string> FoundRooms = new List<string>();
+        public readonly List<string> FoundIps = new List<string>();
+        public bool Scanning;
+        float _scanUntil;
+        public float ClientConnectStart = -1f;
+        public int HostConnCount;
         public bool WaitingForOpponent;
         public int Port = GameConfig.DefaultPort;
         public string RoomName = "Duel";
@@ -115,6 +125,7 @@ namespace BBL
         // ==================================================================
         void Update()
         {
+            PollScan();
             float raw = Time.deltaTime;
             if (raw <= 0f) raw = 0.016f;
             _fpsAccum += raw;
@@ -172,6 +183,15 @@ namespace BBL
                     _stateTimer = 0f;
                     SendMatchState();
                 }
+            }
+
+            // 客户端连接中：显示秒数，超时给明确提示
+            if (Mode == GameMode.Client && _client != null && _client != null && LocalPlayer == null)
+            {
+                float el = Time.time - ClientConnectStart;
+                NetStatus = "正在连接… " + el.ToString("0.0") + "s  （目标 " + Port + "）";
+                if (el > 4f && !_client.Connected)
+                    NetStatus = "正在连接… " + el.ToString("0.0") + "s  未收到主机回应";
             }
 
             if (!MatchOver)
@@ -250,6 +270,8 @@ namespace BBL
             WaitingForOpponent = true;
             EnterMatchUI();
             BannerMsg("房间已开启（端口 " + Port + "），等待对手…", 4f);
+            string[] ips = NetSocket.LocalIPv4().ToArray();
+            NetStatus = "本机 IP：" + string.Join(" / ", ips) + "  端口 " + Port;
         }
 
         public void StartClient(string ip)
@@ -277,10 +299,65 @@ namespace BBL
             }
 
             StatusText = "连接中…";
+            NetStatus = "正在连接 " + ip + ":" + Port + " …";
+            ClientConnectStart = Time.time;
             Hud.SetVisible(true);
             if (Menu != null) Menu.Hide();
             Controls.SetActive(true);
             if (_menuCam != null) { Destroy(_menuCam); _menuCam = null; }
+        }
+
+        /// <summary>广播搜索局域网房间。</summary>
+        public void StartScan()
+        {
+            if (_scanSock == null)
+            {
+                _scanSock = new NetSocket();
+                string err;
+                if (!_scanSock.Open(0, true, out err)) { NetStatus = "搜索失败：" + err; return; }
+            }
+            FoundRooms.Clear();
+            FoundIps.Clear();
+            Scanning = true;
+            _scanUntil = Time.time + 4f;
+            NetStatus = "正在搜索局域网房间…";
+
+            byte[] pkt = new byte[NetChannel.HeaderSize + 1];
+            pkt[NetChannel.HeaderSize] = (byte)MsgType.Discover;
+            try
+            {
+                _scanSock.Send(pkt, pkt.Length, new IPEndPoint(IPAddress.Broadcast, Port));
+            }
+            catch (System.Exception) { }
+        }
+
+        void PollScan()
+        {
+            if (_scanSock == null) return;
+            byte[] d;
+            IPEndPoint from;
+            while (_scanSock.TryRecv(out d, out from))
+            {
+                if (d.Length <= NetChannel.HeaderSize) continue;
+                if (d[NetChannel.HeaderSize] != (byte)MsgType.DiscoverReply) continue;
+                ByteReader r = new ByteReader(d, NetChannel.HeaderSize + 1, d.Length - NetChannel.HeaderSize - 1);
+                string nm = r.Str();
+                byte players = r.U8();
+                byte max = r.U8();
+                ushort port = r.U16();
+                string ip = from.Address.ToString();
+                string label = ip + "  " + nm + "  " + players + "/" + max;
+                if (!FoundRooms.Contains(label))
+                {
+                    FoundRooms.Add(label);
+                    FoundIps.Add(ip);
+                }
+            }
+            if (Scanning && Time.time > _scanUntil)
+            {
+                Scanning = false;
+                NetStatus = FoundRooms.Count > 0 ? ("找到 " + FoundRooms.Count + " 个房间") : "没搜到房间（确认主机已建房且同 Wi-Fi）";
+            }
         }
 
         public void LeaveToMenu()
@@ -384,6 +461,8 @@ namespace BBL
                         GameConfig.SelectedPrimary, GameConfig.SelectedSecondary, true);
 
             WaitingForOpponent = false;
+            HostConnCount = _host != null ? _host.ConnCount : 1;
+            NetStatus = "对手已连接：" + name;
             BannerMsg(name + " 已加入", 2.5f);
             if (OnRosterChanged != null) OnRosterChanged();
 
@@ -514,6 +593,7 @@ namespace BBL
 
             LocalId = _client.MyId;
             StatusText = "已连接";
+            NetStatus = "已连接主机 " + LocalId;
 
             PlayerActor a = Find(LocalId);
             if (a == null)
@@ -529,7 +609,8 @@ namespace BBL
 
         void OnClientDisconnected()
         {
-            LastError = "与主机断开";
+            LastError = "连不上主机：确认两台在同一 Wi-Fi、主机没开防火墙隔离、且端口 " + Port + " 的 UDP 没被拦";
+            NetStatus = LastError;
             StopNetwork();
             CleanupWorld();
             Mode = GameMode.Menu;

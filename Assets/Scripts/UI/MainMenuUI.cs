@@ -24,6 +24,7 @@ namespace BBL
         Text _fpsText;
         Text _invertText;
         Text _gyroText;
+        Text _scanResult;
         Text _localIpText;
         readonly List<string> _ips = new List<string>();
 
@@ -93,15 +94,22 @@ namespace BBL
                                       TextAnchor.MiddleCenter);
 
             // ---- 加入房间面板 ----
-            _joinPanel = Panel("加入房间", 640f, 300f, "输入主机 IP（主机界面会显示）");
+            _joinPanel = Panel("加入房间", 680f, 460f, "输入主机 IP，或点「搜索局域网」自动发现");
 
             _ipField = UIFactory.TextField(_joinPanel, "192.168.1.100", new Vector2(0.5f, 0.5f),
                                            new Vector2(0f, -10f), new Vector2(420f, 54f));
             _ipField.text = "192.168.1.100";
 
-            UIFactory.Btn(_joinPanel, "连接", new Vector2(0.5f, 0.5f), new Vector2(-110f, -84f),
+            UIFactory.Btn(_joinPanel, "搜索局域网", new Vector2(0.5f, 0.5f), new Vector2(0f, -70f),
+                          new Vector2(200f, 48f), OnScanLan);
+
+            _scanResult = UIFactory.Label(_joinPanel, "scan", "", 17, new Color(0.75f, 0.9f, 1f),
+                                          new Vector2(0.5f, 0.5f), new Vector2(0f, -120f), new Vector2(560f, 60f),
+                                          TextAnchor.MiddleCenter);
+
+            UIFactory.Btn(_joinPanel, "连接", new Vector2(0.5f, 0.5f), new Vector2(-110f, -180f),
                           new Vector2(170f, 52f), OnJoinConfirm);
-            UIFactory.Btn(_joinPanel, "取消", new Vector2(0.5f, 0.5f), new Vector2(110f, -84f),
+            UIFactory.Btn(_joinPanel, "取消", new Vector2(0.5f, 0.5f), new Vector2(110f, -180f),
                           new Vector2(170f, 52f), () => _joinPanel.gameObject.SetActive(false));
 
             // ---- 设置面板 ----
@@ -185,6 +193,13 @@ namespace BBL
         void OnJoinOpen()
         {
             _joinPanel.gameObject.SetActive(true);
+        }
+
+        void OnScanLan()
+        {
+            if (GameRoot.I == null) return;
+            GameRoot.I.StartScan();
+            _scanResult.text = "搜索中…";
         }
 
         void OnJoinConfirm()
@@ -342,6 +357,20 @@ namespace BBL
                 _fpsText.text = "目标帧率： " + GameConfig.TargetFps;
             if (_invertText != null)
                 _invertText.text = "视角左右： " + (GameConfig.InvertLookX ? "反转" : "常规");
+            if (_scanResult != null && GameRoot.I != null)
+            {
+                if (GameRoot.I.FoundRooms.Count > 0)
+                {
+                    string txt = "";
+                    for (int i = 0; i < GameRoot.I.FoundRooms.Count && i < 3; i++) txt += GameRoot.I.FoundRooms[i] + "\n";
+                    _scanResult.text = txt;
+                    if (_ipField != null && !string.IsNullOrEmpty(GameRoot.I.FoundIps[0]))
+                        _ipField.text = GameRoot.I.FoundIps[0];
+                }
+                else if (!GameRoot.I.Scanning && _scanResult.text == "搜索中…")
+                    _scanResult.text = "没搜到房间：确认主机已创建房间、两台在同一 Wi-Fi";
+            }
+
             if (_gyroText != null)
                 _gyroText.text = "陀螺仪： " + (GameConfig.GyroAim ? "开" : "关") +
                                  "  灵敏度 " + GameConfig.GyroSens.ToString("0.00");

@@ -19,6 +19,7 @@ namespace BBL
         Text _eventText;
         Text _fpsText;
         Text _waitText;
+        Text _netText;
         Text _deathText;
 
         Image _hpFill;
@@ -162,6 +163,8 @@ namespace BBL
                                       new Vector2(0f, -96f), new Vector2(1000f, 44f), TextAnchor.MiddleCenter);
             _waitText = UIFactory.Label(_root, "wait", "", 20, new Color(0.65f, 0.85f, 1f), new Vector2(0.5f, 1f),
                                         new Vector2(0f, -136f), new Vector2(1100f, 60f), TextAnchor.MiddleCenter);
+            _netText = UIFactory.Label(_root, "net", "", 18, new Color(1f, 0.8f, 0.4f), new Vector2(0.5f, 1f),
+                                       new Vector2(0f, -168f), new Vector2(1100f, 40f), TextAnchor.MiddleCenter);
 
             // 右侧事件
             _eventText = UIFactory.Label(_root, "event", "", 24, new Color(1f, 0.5f, 0.35f), new Vector2(1f, 0.5f),
@@ -294,6 +297,9 @@ namespace BBL
 
             if (_eventText != null && Time.time > _eventUntil && GameRoot.I.Banner.Length == 0)
                 _eventText.text = "";
+
+            if (_netText != null)
+                _netText.text = GameRoot.I.NetStatus;
 
             if (_waitText != null)
             {
