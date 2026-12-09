@@ -162,9 +162,11 @@ namespace BBL
             for (int i = 0; i < Actors.Count; i++)
                 if (Actors[i] != null) Actors[i].TickActor(dt);
 
-            if (Mode == GameMode.Client)
-                for (int i = 0; i < Actors.Count; i++)
-                    if (Actors[i] != null) Actors[i].TickInterp(dt);
+            for (int i = 0; i < Actors.Count; i++)
+            {
+                PlayerActor a = Actors[i];
+                if (a != null && !a.Simulated) a.TickInterp(dt);
+            }
 
             if (IsServerSide)
             {
@@ -457,7 +459,8 @@ namespace BBL
             if (Mode != GameMode.Host) return;
             if (Find(id) != null) return;
 
-            SpawnPlayer(id, name, 1, false, false, true,
+            // simulated=false：主机不跑这个玩家的物理，位置由客户端上报驱动
+            SpawnPlayer(id, name, 1, false, false, false,
                         GameConfig.SelectedPrimary, GameConfig.SelectedSecondary, true);
 
             WaitingForOpponent = false;
@@ -516,8 +519,8 @@ namespace BBL
             a.Input = s;
             if (a.Look != null) a.Look.SetRemote(yaw, pitch);
 
-            if ((a.transform.position - cpos).sqrMagnitude > 9f && a.Motor != null)
-                a.Motor.Teleport(cpos);
+            // 直接跟随客户端位置（带插值，避免 30Hz 跳变）
+            a.ApplyRemote(cpos, yaw, pitch, false);
         }
 
         void ApplyClientFire(PlayerActor a, ByteReader r)
@@ -697,8 +700,12 @@ namespace BBL
                     if (!was && LocalPlayer.IsAlive) LocalPlayer.SetVisible(true);
                     if (was && !LocalPlayer.IsAlive) LocalPlayer.PlayDeath();
 
-                    if ((LocalPlayer.transform.position - pos).sqrMagnitude > 9f && LocalPlayer.IsAlive)
-                        LocalPlayer.RespawnAt(pos, yaw);
+                    // 只做位移校正，绝不能调用 RespawnAt（那会重置血量/弹药/视角）
+                    if (LocalPlayer.IsAlive && (LocalPlayer.transform.position - pos).sqrMagnitude > 9f)
+                    {
+                        if (LocalPlayer.Motor != null) LocalPlayer.Motor.Teleport(pos);
+                        else LocalPlayer.transform.position = pos;
+                    }
                     continue;
                 }
 

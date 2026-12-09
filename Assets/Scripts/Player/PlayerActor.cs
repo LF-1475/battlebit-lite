@@ -81,7 +81,8 @@ namespace BBL
         {
             if (Look != null) Look.SetRemote(yaw, pitch);
 
-            if (snap || !_hasNet || (pos - transform.position).sqrMagnitude > 16f)
+            // 阈值放宽到 10m，避免网络抖动时频繁硬跳
+            if (snap || !_hasNet || (pos - transform.position).sqrMagnitude > 100f)
             {
                 transform.position = pos;
                 _fromPos = pos;
@@ -103,6 +104,7 @@ namespace BBL
             if (_lerpT >= _lerpDur) return;
             _lerpT += dt;
             float k = Mathf.Clamp01(_lerpT / _lerpDur);
+            k = k * k * (3f - 2f * k);   // 平滑曲线，减少匀速插值的生硬感
             transform.position = Vector3.Lerp(_fromPos, _toPos, k);
         }
 
