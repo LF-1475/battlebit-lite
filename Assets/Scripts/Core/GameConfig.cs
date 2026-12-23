@@ -39,6 +39,8 @@ namespace BBL
         /// <summary>陀螺仪辅助转动视角。</summary>
         public static bool GyroAim = true;
         public static float GyroSens = 1.0f;
+        /// <summary>公网中继服务器地址（留空=纯局域网直连）。</summary>
+        public static string ServerIP = "";
 
         /// <summary>玩家在装备界面选的主/副武器 Id。</summary>
         public static byte SelectedPrimary = 1;
@@ -82,6 +84,7 @@ namespace BBL
             BotDifficulty = PlayerPrefs.GetFloat("bbl.botdiff", 0.55f);
             InvertLookX = PlayerPrefs.GetInt("bbl.invertx", 1) == 1;
             InvertY = PlayerPrefs.GetInt("bbl.inverty", 0) == 1;
+            ServerIP = PlayerPrefs.GetString("bbl.server", "");
             GyroAim = PlayerPrefs.GetInt("bbl.gyro", 1) == 1;
             GyroSens = PlayerPrefs.GetFloat("bbl.gyrosens", 1f);
             SelectedPrimary = (byte)PlayerPrefs.GetInt("bbl.primary", 1);
@@ -97,6 +100,7 @@ namespace BBL
             PlayerPrefs.SetFloat("bbl.botdiff", BotDifficulty);
             PlayerPrefs.SetInt("bbl.invertx", InvertLookX ? 1 : 0);
             PlayerPrefs.SetInt("bbl.inverty", InvertY ? 1 : 0);
+            PlayerPrefs.SetString("bbl.server", ServerIP ?? "");
             PlayerPrefs.SetInt("bbl.gyro", GyroAim ? 1 : 0);
             PlayerPrefs.SetFloat("bbl.gyrosens", GyroSens);
             PlayerPrefs.SetInt("bbl.primary", SelectedPrimary);

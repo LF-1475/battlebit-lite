@@ -25,6 +25,7 @@ namespace BBL
         Text _invertText;
         Text _gyroText;
         Text _scanResult;
+        InputField _serverField;
         Text _localIpText;
         readonly List<string> _ips = new List<string>();
 
@@ -113,7 +114,7 @@ namespace BBL
                           new Vector2(170f, 52f), () => _joinPanel.gameObject.SetActive(false));
 
             // ---- 设置面板 ----
-            _settingsPanel = Panel("设置", 660f, 520f, "手感与画质");
+            _settingsPanel = Panel("设置", 660f, 640f, "手感与画质");
 
             _sensText = UIFactory.Label(_settingsPanel, "sens", "", 22, Color.white,
                                         new Vector2(0.5f, 0.5f), new Vector2(0f, 60f), new Vector2(540f, 40f),
@@ -150,8 +151,16 @@ namespace BBL
                           new Vector2(180f, 46f), ToggleGyro);
             UIFactory.Btn(_settingsPanel, "陀螺仪+", new Vector2(0.5f, 0.5f), new Vector2(90f, -336f),
                           new Vector2(110f, 46f), () => ChangeGyro(0.25f));
-            UIFactory.Btn(_settingsPanel, "完成", new Vector2(0.5f, 0.5f), new Vector2(0f, -392f),
-                          new Vector2(170f, 52f), () => { GameConfig.Save(); _settingsPanel.gameObject.SetActive(false); });
+            UIFactory.Label(_settingsPanel, "srvlbl", "公网中继服务器（留空 = 纯局域网直连）", 19,
+                            new Color(0.75f, 0.85f, 0.95f), new Vector2(0.5f, 0.5f), new Vector2(0f, -392f),
+                            new Vector2(560f, 30f), TextAnchor.MiddleCenter);
+            _serverField = UIFactory.TextField(_settingsPanel, "例如 107.151.245.78",
+                                               new Vector2(0.5f, 0.5f), new Vector2(0f, -436f),
+                                               new Vector2(420f, 50f));
+            _serverField.text = GameConfig.ServerIP;
+
+            UIFactory.Btn(_settingsPanel, "完成", new Vector2(0.5f, 0.5f), new Vector2(0f, -520f),
+                          new Vector2(170f, 52f), SaveSettingsAndClose);
 
             BuildLoadoutPanel();
 
@@ -312,6 +321,16 @@ namespace BBL
             SetStatus(GameConfig.InvertLookX ? "已切换：滑动方向反转" : "已切换：滑动方向常规");
         }
 
+        void SaveSettingsAndClose()
+        {
+            if (_serverField != null) GameConfig.ServerIP = _serverField.text != null ? _serverField.text.Trim() : "";
+            GameConfig.Save();
+            _settingsPanel.gameObject.SetActive(false);
+            SetStatus(string.IsNullOrEmpty(GameConfig.ServerIP)
+                ? "局域网直连模式"
+                : "公网中继已设置：" + GameConfig.ServerIP);
+        }
+
         void ToggleGyro()
         {
             GameConfig.GyroAim = !GameConfig.GyroAim;
@@ -420,6 +439,7 @@ namespace BBL
                 else if (_joinPanel.gameObject.activeSelf) _joinPanel.gameObject.SetActive(false);
                 else if (_settingsPanel.gameObject.activeSelf)
                 {
+                    if (_serverField != null) GameConfig.ServerIP = _serverField.text != null ? _serverField.text.Trim() : "";
                     _settingsPanel.gameObject.SetActive(false);
                     GameConfig.Save();
                 }

@@ -269,13 +269,18 @@ namespace BBL
                 return;
             }
 
+            if (!string.IsNullOrEmpty(GameConfig.ServerIP))
+                _host.RegisterTo(GameConfig.ServerIP, Port);
+
             WaitingForOpponent = true;
             EnterMatchUI();
             BannerMsg("房间已开启（端口 " + Port + "），等待对手…", 4f);
             string[] ips = NetSocket.LocalIPv4().ToArray();
             var v6 = NetSocket.LocalIPv6();
-            NetStatus = "IPv4：" + string.Join(" / ", ips) + " : " + Port +
-                        (v6.Count > 0 ? "   IPv6：" + v6[0] + " : " + Port : "");
+            NetStatus = !string.IsNullOrEmpty(GameConfig.ServerIP)
+                ? "公网中继：" + GameConfig.ServerIP + " : " + Port + "  （对手填这个地址加入）"
+                : "IPv4：" + string.Join(" / ", ips) + " : " + Port +
+                  (v6.Count > 0 ? "   IPv6：" + v6[0] + " : " + Port : "");
         }
 
         public void StartClient(string ip)
