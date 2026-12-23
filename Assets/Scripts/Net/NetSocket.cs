@@ -31,22 +31,45 @@ namespace BBL
         public bool Open(int port, bool broadcast, out string error)
         {
             error = null;
+            bool dual = false;
+
+            // 先试 IPv6 双栈（同时收 IPv4 与 IPv6），失败再退回纯 IPv4
             try
             {
-                _sock = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
+                _sock = new Socket(AddressFamily.InterNetworkV6, SocketType.Dgram, ProtocolType.Udp);
+                _sock.DualMode = true;
                 _sock.EnableBroadcast = broadcast;
-                _sock.ReceiveBufferSize = 64 * 1024;
-                _sock.SendBufferSize = 64 * 1024;
+                _sock.ReceiveBufferSize = 128 * 1024;
+                _sock.SendBufferSize = 128 * 1024;
                 _sock.Blocking = true;
-                _sock.Bind(new IPEndPoint(IPAddress.Any, port));
-                LocalPort = ((IPEndPoint)_sock.LocalEndPoint).Port;
+                _sock.Bind(new IPEndPoint(IPAddress.IPv6Any, port));
+                dual = true;
             }
-            catch (Exception e)
+            catch (Exception)
             {
-                error = e.Message;
                 if (_sock != null) { try { _sock.Close(); } catch { } _sock = null; }
-                return false;
             }
+
+            if (!dual)
+            {
+                try
+                {
+                    _sock = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
+                    _sock.EnableBroadcast = broadcast;
+                    _sock.ReceiveBufferSize = 128 * 1024;
+                    _sock.SendBufferSize = 128 * 1024;
+                    _sock.Blocking = true;
+                    _sock.Bind(new IPEndPoint(IPAddress.Any, port));
+                }
+                catch (Exception e)
+                {
+                    error = e.Message;
+                    if (_sock != null) { try { _sock.Close(); } catch { } _sock = null; }
+                    return false;
+                }
+            }
+
+            LocalPort = ((IPEndPoint)_sock.LocalEndPoint).Port;
 
             _run = true;
             _thread = new Thread(RxLoop);
@@ -71,7 +94,9 @@ namespace BBL
                     Buffer.BlockCopy(buf, 0, copy, 0, n);
                     InPacket p = new InPacket();
                     p.data = copy;
-                    p.from = new IPEndPoint(((IPEndPoint)any).Address, ((IPEndPoint)any).Port);
+                    IPAddress src = ((IPEndPoint)any).Address;
+                    if (src.IsIPv4MappedToIPv6) src = src.MapToIPv4();
+                    p.from = new IPEndPoint(src, ((IPEndPoint)any).Port);
                     lock (_lock) { _inbox.Enqueue(p); }
                 }
                 catch (SocketException)
@@ -86,7 +111,13 @@ namespace BBL
         public void Send(byte[] data, int len, IPEndPoint to)
         {
             if (_sock == null) return;
-            try { _sock.SendTo(data, len, SocketFlags.None, to); }
+            try
+            {
+                IPEndPoint target = to;
+                if (_sock.AddressFamily == AddressFamily.InterNetworkV6 && to.AddressFamily == AddressFamily.InterNetwork)
+                    target = new IPEndPoint(to.Address.MapToIPv6(), to.Port);
+                _sock.SendTo(data, len, SocketFlags.None, target);
+            }
             catch (Exception) { }
         }
 
@@ -137,6 +168,25 @@ namespace BBL
             }
             catch (Exception) { }
             if (list.Count == 0) list.Add("127.0.0.1");
+            return list;
+        }
+
+        /// <summary>本机全局 IPv6 地址（用于公网直连）。</summary>
+        public static List<string> LocalIPv6()
+        {
+            List<string> list = new List<string>();
+            try
+            {
+                IPHostEntry host = Dns.GetHostEntry(Dns.GetHostName());
+                for (int i = 0; i < host.AddressList.Length; i++)
+                {
+                    IPAddress a = host.AddressList[i];
+                    if (a.AddressFamily != AddressFamily.InterNetworkV6) continue;
+                    if (a.IsIPv6LinkLocal || a.IsIPv6SiteLocal || IPAddress.IsLoopback(a)) continue;
+                    list.Add(a.ToString());
+                }
+            }
+            catch (Exception) { }
             return list;
         }
     }

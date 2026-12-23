@@ -309,7 +309,9 @@ namespace BBL
                     var list = NetSocket.LocalIPv4();
                     for (int i = 0; i < list.Count; i++)
                         ips += list[i] + (i < list.Count - 1 ? " / " : "");
-                    _waitText.text = "等待对手连接 → " + ips + "  端口 " + GameRoot.I.Port;
+                    var v6 = NetSocket.LocalIPv6();
+                    string v6s = v6.Count > 0 ? "\nIPv6：" + v6[0] : "";
+                    _waitText.text = "等待对手连接\nIPv4：" + ips + " : " + GameRoot.I.Port + v6s + " : " + GameRoot.I.Port;
                 }
                 else _waitText.text = "";
             }

@@ -384,11 +384,14 @@ namespace BBL
                 }
                 string s = "";
                 for (int i = 0; i < _ips.Count; i++)
-                {
-                    s += "IP：" + _ips[i] + "  端口 " + GameConfig.DefaultPort;
-                    if (i < _ips.Count - 1) s += "\n";
-                }
+                    s += "IPv4：" + _ips[i] + " : " + GameConfig.DefaultPort + "\n";
+
+                var v6 = NetSocket.LocalIPv6();
+                for (int i = 0; i < v6.Count && i < 2; i++)
+                    s += "IPv6：" + v6[i] + " : " + GameConfig.DefaultPort + "\n";
+
                 _localIpText.text = s;
+                _localIpText.fontSize = 15;
             }
         }
 

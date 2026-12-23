@@ -273,7 +273,9 @@ namespace BBL
             EnterMatchUI();
             BannerMsg("房间已开启（端口 " + Port + "），等待对手…", 4f);
             string[] ips = NetSocket.LocalIPv4().ToArray();
-            NetStatus = "本机 IP：" + string.Join(" / ", ips) + "  端口 " + Port;
+            var v6 = NetSocket.LocalIPv6();
+            NetStatus = "IPv4：" + string.Join(" / ", ips) + " : " + Port +
+                        (v6.Count > 0 ? "   IPv6：" + v6[0] + " : " + Port : "");
         }
 
         public void StartClient(string ip)
