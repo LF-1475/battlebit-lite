@@ -99,9 +99,16 @@ namespace BBL.EditorTools
             PlayerSettings.Android.keyaliasName = alias;
             PlayerSettings.Android.keyaliasPass = string.IsNullOrEmpty(aliasPass) ? pass : aliasPass;
 
-            string run = System.Environment.GetEnvironmentVariable("GITHUB_RUN_NUMBER");
-            int code;
-            if (int.TryParse(run, out code) && code > 0)
+            // GameCI 容器不透传 GITHUB_RUN_NUMBER，改从工作区 version.txt 读
+            int code = 0;
+            string vf = Path.Combine(root, "version.txt");
+            if (File.Exists(vf)) int.TryParse(File.ReadAllText(vf).Trim(), out code);
+            if (code <= 0)
+            {
+                string run = System.Environment.GetEnvironmentVariable("GITHUB_RUN_NUMBER");
+                int.TryParse(run, out code);
+            }
+            if (code > 0)
             {
                 PlayerSettings.Android.bundleVersionCode = code;
                 PlayerSettings.bundleVersion = "1.0." + code;

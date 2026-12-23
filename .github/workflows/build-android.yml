@@ -18,6 +18,9 @@ jobs:
         with:
           lfs: true
 
+      - name: 写入构建号
+        run: echo "${{ github.run_number }}" > version.txt
+
       - name: 缓存 Library（含 IL2CPP 产物，第二次起快很多）
         uses: actions/cache@v4
         with:
