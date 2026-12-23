@@ -455,7 +455,7 @@ namespace BBL
                 {
                     if (Updater.I.Checking) st += "  · 连接中";
                     else if (Updater.I.ServerOnline) st += "  · 在线";
-                    else if (Updater.I.LastError.Length > 0) st += "  · 离线";
+                    else if (!string.IsNullOrEmpty(Updater.I.LastError)) st += "  · 离线";
                 }
                 _serverState.text = st;
             }
