@@ -39,8 +39,10 @@ namespace BBL
         /// <summary>陀螺仪辅助转动视角。</summary>
         public static bool GyroAim = true;
         public static float GyroSens = 1.0f;
+        /// <summary>默认的公网中继服务器。</summary>
+        public const string DefaultServerIP = "107.151.245.78";
         /// <summary>公网中继服务器地址（留空=纯局域网直连）。</summary>
-        public static string ServerIP = "";
+        public static string ServerIP = DefaultServerIP;
 
         /// <summary>玩家在装备界面选的主/副武器 Id。</summary>
         public static byte SelectedPrimary = 1;
@@ -84,7 +86,14 @@ namespace BBL
             BotDifficulty = PlayerPrefs.GetFloat("bbl.botdiff", 0.55f);
             InvertLookX = PlayerPrefs.GetInt("bbl.invertx", 1) == 1;
             InvertY = PlayerPrefs.GetInt("bbl.inverty", 0) == 1;
-            ServerIP = PlayerPrefs.GetString("bbl.server", "");
+            ServerIP = PlayerPrefs.GetString("bbl.server", DefaultServerIP);
+            // 老版本把空地址存过盘：迁移一次，自动填上默认服务器
+            if (PlayerPrefs.GetInt("bbl.server_migrated", 0) == 0)
+            {
+                if (string.IsNullOrEmpty(ServerIP)) ServerIP = DefaultServerIP;
+                PlayerPrefs.SetInt("bbl.server_migrated", 1);
+                PlayerPrefs.SetString("bbl.server", ServerIP);
+            }
             GyroAim = PlayerPrefs.GetInt("bbl.gyro", 1) == 1;
             GyroSens = PlayerPrefs.GetFloat("bbl.gyrosens", 1f);
             SelectedPrimary = (byte)PlayerPrefs.GetInt("bbl.primary", 1);

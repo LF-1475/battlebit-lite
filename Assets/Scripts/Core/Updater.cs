@@ -25,6 +25,7 @@ namespace BBL
         public string LatestUrl { get; private set; }
         public string Notes { get; private set; }
         public bool Checking { get; private set; }
+        public bool ServerOnline { get; private set; }
         public string LastError { get; private set; }
 
         void Awake() { I = this; }
@@ -34,6 +35,7 @@ namespace BBL
             if (Checking) return;
             if (string.IsNullOrEmpty(GameConfig.ServerIP))
             {
+                ServerOnline = false;
                 LastError = "未配置服务器";
                 return;
             }
@@ -53,10 +55,13 @@ namespace BBL
 
                 if (req.isNetworkError || req.isHttpError)
                 {
+                    ServerOnline = false;
                     LastError = "检查更新失败";
                     Checking = false;
                     yield break;
                 }
+
+                ServerOnline = true;
 
                 VersionInfo info = null;
                 try { info = JsonUtility.FromJson<VersionInfo>(req.downloadHandler.text); }

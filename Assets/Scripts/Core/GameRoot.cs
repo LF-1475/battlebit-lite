@@ -146,8 +146,11 @@ namespace BBL
 
             if (!InMatch) return;
 
-            if (Input.GetKeyDown(KeyCode.Escape) && !Paused && Pause != null && !Pause.IsOpen)
-                ShowPause();
+            if (Input.GetKeyDown(KeyCode.Escape) && Pause != null && !Pause.IsOpen)
+            {
+                if (Paused) HidePause();
+                else ShowPause();
+            }
 
             float dt = Mathf.Min(raw, 0.1f);
 
@@ -158,25 +161,28 @@ namespace BBL
 
             if (Mode == GameMode.Client && LocalPlayer == null) return;
 
-            // 机器人思考
-            for (int i = 0; i < Actors.Count; i++)
+            if (!Paused)
             {
-                PlayerActor a = Actors[i];
-                if (a != null && a.Brain != null && a.IsAlive) a.Brain.Tick(dt);
+                // 机器人思考
+                for (int i = 0; i < Actors.Count; i++)
+                {
+                    PlayerActor a = Actors[i];
+                    if (a != null && a.Brain != null && a.IsAlive) a.Brain.Tick(dt);
+                }
+
+                // 统一 tick（本地玩家、机器人、远程插值）
+                for (int i = 0; i < Actors.Count; i++)
+                    if (Actors[i] != null) Actors[i].TickActor(dt);
+
+                for (int i = 0; i < Actors.Count; i++)
+                {
+                    PlayerActor a = Actors[i];
+                    if (a != null && !a.Simulated) a.TickInterp(dt);
+                }
             }
 
-            // 客户端上报输入（必须在 TickActor 消费 look 之前）
+            // 客户端上报输入（暂停时也发，避免主机超时踢人）
             if (Mode == GameMode.Client) CaptureInput(dt);
-
-            // 统一 tick
-            for (int i = 0; i < Actors.Count; i++)
-                if (Actors[i] != null) Actors[i].TickActor(dt);
-
-            for (int i = 0; i < Actors.Count; i++)
-            {
-                PlayerActor a = Actors[i];
-                if (a != null && !a.Simulated) a.TickInterp(dt);
-            }
 
             if (IsServerSide)
             {
@@ -187,7 +193,7 @@ namespace BBL
                     SendSnapshot();
                 }
 
-                ProcessRespawns();
+                if (!Paused) ProcessRespawns();
 
                 _stateTimer += dt;
                 if (_stateTimer >= 0.5f && _host != null)
@@ -206,7 +212,7 @@ namespace BBL
                     NetStatus = "正在连接… " + el.ToString("0.0") + "s  未收到主机回应";
             }
 
-            if (!MatchOver)
+            if (!MatchOver && !Paused)
             {
                 MatchLeft -= dt;
                 if (MatchLeft <= 0f)

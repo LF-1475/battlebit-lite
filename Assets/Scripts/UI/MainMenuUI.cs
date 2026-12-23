@@ -28,6 +28,7 @@ namespace BBL
         Button _updateBtn;
         Text _updateLabel;
         Text _scanResult;
+        Text _verText;
         readonly List<Button> _wpnBtns = new List<Button>();
         readonly List<byte> _wpnIds = new List<byte>();
         readonly List<string> _ips = new List<string>();
@@ -113,78 +114,35 @@ namespace BBL
                                       new Vector2(0.5f, 0f), new Vector2(0f, 46f), new Vector2(1100f, 30f),
                                       TextAnchor.MiddleCenter);
 
-            UIFactory.Label(_root, "ver", "BUILD 0.1", 13, UITheme.TextMute,
+            _verText = UIFactory.Label(_root, "ver", "BUILD " + Application.version, 13, UITheme.TextMute,
                             new Vector2(1f, 0f), new Vector2(-16f, 14f), new Vector2(200f, 20f), TextAnchor.LowerRight);
 
             // ---------------- 子面板 ----------------
-            _joinPanel = Panel("加入房间", 700f, 500f, "输入主机地址，或搜索局域网 / 刷新房间列表");
+            _joinPanel = Panel("加入房间", 700f, 540f, "已自动填入服务器地址，点「一键连接」即可加入");
 
             _ipField = UIFactory.TextField(_joinPanel, "192.168.1.100", new Vector2(0.5f, 0.5f),
-                                           new Vector2(0f, 30f), new Vector2(460f, 52f));
-            _ipField.text = "192.168.1.100";
+                                           new Vector2(0f, 50f), new Vector2(460f, 52f));
+            _ipField.text = string.IsNullOrEmpty(GameConfig.ServerIP) ? "192.168.1.100" : GameConfig.ServerIP;
 
-            UIFactory.Btn(_joinPanel, "搜索局域网", new Vector2(0.5f, 0.5f), new Vector2(-140f, -30f),
-                          new Vector2(210f, 46f), OnScanLan, UITheme.PanelHi);
-            UIFactory.Btn(_joinPanel, "刷新房间列表", new Vector2(0.5f, 0.5f), new Vector2(140f, -30f),
-                          new Vector2(210f, 46f), OnRefreshRooms, UITheme.PanelHi);
+            UIFactory.Btn(_joinPanel, "一键连接", new Vector2(0.5f, 0.5f), new Vector2(0f, -20f),
+                          new Vector2(320f, 52f), OnJoinConfirm, UITheme.AccentDim);
+
+            UIFactory.Btn(_joinPanel, "搜索局域网", new Vector2(0.5f, 0.5f), new Vector2(-140f, -80f),
+                          new Vector2(210f, 44f), OnScanLan, UITheme.PanelHi);
+            UIFactory.Btn(_joinPanel, "刷新房间列表", new Vector2(0.5f, 0.5f), new Vector2(140f, -80f),
+                          new Vector2(210f, 44f), OnRefreshRooms, UITheme.PanelHi);
 
             _scanResult = UIFactory.Label(_joinPanel, "scan", "", 16, UITheme.Cyan,
-                                          new Vector2(0.5f, 0.5f), new Vector2(0f, -96f), new Vector2(600f, 70f),
+                                          new Vector2(0.5f, 0.5f), new Vector2(0f, -140f), new Vector2(600f, 66f),
                                           TextAnchor.MiddleCenter);
 
-            UIFactory.Btn(_joinPanel, "连接", new Vector2(0.5f, 0.5f), new Vector2(-120f, -196f),
-                          new Vector2(190f, 50f), OnJoinConfirm, UITheme.AccentDim);
-            UIFactory.Btn(_joinPanel, "取消", new Vector2(0.5f, 0.5f), new Vector2(120f, -196f),
-                          new Vector2(190f, 50f), () => _joinPanel.gameObject.SetActive(false), UITheme.PanelHi);
+            UIFactory.Btn(_joinPanel, "取消", new Vector2(0.5f, 0.5f), new Vector2(0f, -205f),
+                          new Vector2(190f, 46f), () => _joinPanel.gameObject.SetActive(false), UITheme.PanelHi);
 
-            // ---------------- 设置 ----------------
-            _settingsPanel = Panel("设置", 700f, 660f, "手感、画质与联机服务器");
+            // ---------------- 设置（可滑动） ----------------
+            _settingsPanel = Panel("设置", 760f, 660f, "上滑查看更多 · 手感、画质与联机服务器");
 
-            _sensText = UIFactory.Label(_settingsPanel, "sens", "", 19, UITheme.Text,
-                                        new Vector2(0.5f, 0.5f), new Vector2(0f, 100f), new Vector2(560f, 34f),
-                                        TextAnchor.MiddleCenter);
-            UIFactory.Btn(_settingsPanel, "-", new Vector2(0.5f, 0.5f), new Vector2(-260f, 100f),
-                          new Vector2(54f, 42f), () => ChangeSens(-0.2f), UITheme.PanelHi);
-            UIFactory.Btn(_settingsPanel, "+", new Vector2(0.5f, 0.5f), new Vector2(260f, 100f),
-                          new Vector2(54f, 42f), () => ChangeSens(0.2f), UITheme.PanelHi);
-
-            _qualityText = UIFactory.Label(_settingsPanel, "quality", "", 19, UITheme.Text,
-                                           new Vector2(0.5f, 0.5f), new Vector2(0f, 44f), new Vector2(560f, 34f),
-                                           TextAnchor.MiddleCenter);
-            UIFactory.Btn(_settingsPanel, "切换画质", new Vector2(0.5f, 0.5f), new Vector2(-110f, -4f),
-                          new Vector2(200f, 42f), CycleQuality, UITheme.PanelHi);
-            _fpsText = UIFactory.Label(_settingsPanel, "fps", "", 19, UITheme.Text,
-                                       new Vector2(0.5f, 0.5f), new Vector2(0f, -44f), new Vector2(560f, 34f),
-                                       TextAnchor.MiddleCenter);
-            UIFactory.Btn(_settingsPanel, "切换帧率", new Vector2(0.5f, 0.5f), new Vector2(-110f, -92f),
-                          new Vector2(200f, 42f), CycleFps, UITheme.PanelHi);
-
-            _invertText = UIFactory.Label(_settingsPanel, "invert", "", 19, UITheme.Text,
-                                          new Vector2(0.5f, 0.5f), new Vector2(0f, -140f), new Vector2(560f, 34f),
-                                          TextAnchor.MiddleCenter);
-            UIFactory.Btn(_settingsPanel, "切换视角方向", new Vector2(0.5f, 0.5f), new Vector2(-110f, -188f),
-                          new Vector2(200f, 42f), ToggleInvertLook, UITheme.PanelHi);
-            UIFactory.Btn(_settingsPanel, "重置键位", new Vector2(0.5f, 0.5f), new Vector2(110f, -188f),
-                          new Vector2(180f, 42f), ResetButtons, UITheme.PanelHi);
-
-            _gyroText = UIFactory.Label(_settingsPanel, "gyro", "", 19, UITheme.Text,
-                                        new Vector2(0.5f, 0.5f), new Vector2(0f, -236f), new Vector2(560f, 34f),
-                                        TextAnchor.MiddleCenter);
-            UIFactory.Btn(_settingsPanel, "陀螺仪开关", new Vector2(0.5f, 0.5f), new Vector2(-110f, -284f),
-                          new Vector2(190f, 42f), ToggleGyro, UITheme.PanelHi);
-            UIFactory.Btn(_settingsPanel, "陀螺仪+", new Vector2(0.5f, 0.5f), new Vector2(110f, -284f),
-                          new Vector2(150f, 42f), () => ChangeGyro(0.25f), UITheme.PanelHi);
-
-            UIFactory.Label(_settingsPanel, "srvlbl", "公网中继服务器（留空 = 纯局域网直连）", 17,
-                            UITheme.TextDim, new Vector2(0.5f, 0.5f), new Vector2(0f, -330f),
-                            new Vector2(560f, 26f), TextAnchor.MiddleCenter);
-            _serverField = UIFactory.TextField(_settingsPanel, "例如 107.151.245.78",
-                                               new Vector2(0.5f, 0.5f), new Vector2(0f, -370f),
-                                               new Vector2(460f, 48f));
-            _serverField.text = GameConfig.ServerIP;
-
-            UIFactory.Btn(_settingsPanel, "完成", new Vector2(0.5f, 0.5f), new Vector2(0f, -440f),
-                          new Vector2(180f, 48f), SaveSettingsAndClose, UITheme.AccentDim);
+            BuildSettingsScroll();
 
             BuildLoadoutPanel();
 
@@ -193,6 +151,95 @@ namespace BBL
             _loadoutPanel.gameObject.SetActive(false);
 
             RefreshTexts();
+        }
+
+        // ==================================================================
+        void BuildSettingsScroll()
+        {
+            // 视口：面板中间区域，带遮罩
+            RectTransform viewport = UIFactory.Rect(_settingsPanel, "viewport", new Vector2(0.5f, 0.5f),
+                                                    new Vector2(0.5f, 0.5f), new Vector2(0f, -58f),
+                                                    new Vector2(700f, 500f));
+            Image vpImg = viewport.gameObject.AddComponent<Image>();
+            vpImg.color = new Color(0f, 0f, 0f, 0.001f);
+            vpImg.raycastTarget = true;
+            viewport.gameObject.AddComponent<RectMask2D>();
+
+            // 内容：比视口高，才能滑动（460 + 底部余量）
+            RectTransform content = UIFactory.Rect(viewport, "content", new Vector2(0.5f, 1f),
+                                                   new Vector2(0.5f, 1f), new Vector2(0f, 0f),
+                                                   new Vector2(700f, 640f));
+
+            ScrollRect sr = _settingsPanel.gameObject.AddComponent<ScrollRect>();
+            sr.viewport = viewport;
+            sr.content = content;
+            sr.horizontal = false;
+            sr.vertical = true;
+            sr.movementType = ScrollRect.MovementType.Elastic;
+            sr.elasticity = 0.12f;
+            sr.inertia = true;
+            sr.decelerationRate = 0.12f;
+            sr.scrollSensitivity = 40f;
+
+            float y = 20f;
+
+            // 灵敏度
+            _sensText = RowLabel(content, "灵敏度", y);
+            UIFactory.Btn(content, "-", new Vector2(0.5f, 1f), new Vector2(140f, -y - 8f),
+                          new Vector2(56f, 40f), () => ChangeSens(-0.2f), UITheme.PanelHi);
+            UIFactory.Btn(content, "+", new Vector2(0.5f, 1f), new Vector2(250f, -y - 8f),
+                          new Vector2(56f, 40f), () => ChangeSens(0.2f), UITheme.PanelHi);
+            y += 64f;
+
+            // 画质
+            _qualityText = RowLabel(content, "画质", y);
+            UIFactory.Btn(content, "切换画质", new Vector2(0.5f, 1f), new Vector2(210f, -y - 8f),
+                          new Vector2(170f, 40f), CycleQuality, UITheme.PanelHi);
+            y += 64f;
+
+            // 帧率
+            _fpsText = RowLabel(content, "帧率", y);
+            UIFactory.Btn(content, "切换帧率", new Vector2(0.5f, 1f), new Vector2(210f, -y - 8f),
+                          new Vector2(170f, 40f), CycleFps, UITheme.PanelHi);
+            y += 64f;
+
+            // 视角
+            _invertText = RowLabel(content, "视角左右", y);
+            UIFactory.Btn(content, "切换方向", new Vector2(0.5f, 1f), new Vector2(130f, -y - 8f),
+                          new Vector2(150f, 40f), ToggleInvertLook, UITheme.PanelHi);
+            UIFactory.Btn(content, "重置键位", new Vector2(0.5f, 1f), new Vector2(265f, -y - 8f),
+                          new Vector2(130f, 40f), ResetButtons, UITheme.PanelHi);
+            y += 64f;
+
+            // 陀螺仪
+            _gyroText = RowLabel(content, "陀螺仪", y);
+            UIFactory.Btn(content, "开关", new Vector2(0.5f, 1f), new Vector2(130f, -y - 8f),
+                          new Vector2(110f, 40f), ToggleGyro, UITheme.PanelHi);
+            UIFactory.Btn(content, "灵敏度+", new Vector2(0.5f, 1f), new Vector2(265f, -y - 8f),
+                          new Vector2(150f, 40f), () => ChangeGyro(0.25f), UITheme.PanelHi);
+            y += 78f;
+
+            UIFactory.Label(content, "srvlbl", "公网中继服务器（留空 = 局域网直连）", 17, UITheme.TextDim,
+                            new Vector2(0.5f, 1f), new Vector2(0f, -y - 8f), new Vector2(600f, 26f),
+                            TextAnchor.MiddleCenter);
+            y += 44f;
+            _serverField = UIFactory.TextField(content, "例如 107.151.245.78", new Vector2(0.5f, 1f),
+                                               new Vector2(0f, -y - 26f), new Vector2(480f, 50f));
+            _serverField.text = GameConfig.ServerIP;
+            y += 80f;
+
+            UIFactory.Btn(content, "保存并关闭", new Vector2(0.5f, 1f), new Vector2(0f, -y - 24f),
+                          new Vector2(220f, 48f), SaveSettingsAndClose, UITheme.AccentDim);
+
+            // 让内容底部留白
+            content.sizeDelta = new Vector2(700f, 640f);
+        }
+
+        Text RowLabel(RectTransform parent, string name, float y)
+        {
+            return UIFactory.Label(parent, "row_" + name, name, 19, UITheme.Text,
+                                   new Vector2(0.5f, 1f), new Vector2(-140f, -y - 8f),
+                                   new Vector2(280f, 34f), TextAnchor.MiddleLeft);
         }
 
         // ==================================================================
@@ -228,7 +275,14 @@ namespace BBL
             GameRoot.I.StartHost();
         }
 
-        void OnJoinOpen() { _joinPanel.gameObject.SetActive(true); }
+        void OnJoinOpen()
+        {
+            if (_ipField != null)
+                _ipField.text = string.IsNullOrEmpty(GameConfig.ServerIP) ? "192.168.1.100" : GameConfig.ServerIP;
+            _joinPanel.gameObject.SetActive(true);
+            if (!string.IsNullOrEmpty(GameConfig.ServerIP) && GameRoot.I != null)
+                GameRoot.I.QueryRooms();
+        }
 
         void OnJoinConfirm()
         {
@@ -260,6 +314,7 @@ namespace BBL
         {
             if (_serverField != null) GameConfig.ServerIP = _serverField.text != null ? _serverField.text.Trim() : "";
             GameConfig.Save();
+            if (_ipField != null) _ipField.text = string.IsNullOrEmpty(GameConfig.ServerIP) ? "192.168.1.100" : GameConfig.ServerIP;
             _settingsPanel.gameObject.SetActive(false);
             SetStatus(string.IsNullOrEmpty(GameConfig.ServerIP) ? "局域网直连模式" : "公网中继：" + GameConfig.ServerIP);
         }
@@ -394,7 +449,17 @@ namespace BBL
                 _gyroText.text = "陀螺仪  " + (GameConfig.GyroAim ? "开" : "关") + "   灵敏度 " + GameConfig.GyroSens.ToString("0.00");
 
             if (_serverState != null)
-                _serverState.text = string.IsNullOrEmpty(GameConfig.ServerIP) ? "未配置（局域网直连）" : "中继  " + GameConfig.ServerIP;
+            {
+                string st = string.IsNullOrEmpty(GameConfig.ServerIP) ? "未配置（局域网直连）" : "中继  " + GameConfig.ServerIP;
+                if (Updater.I != null && !string.IsNullOrEmpty(GameConfig.ServerIP))
+                {
+                    if (Updater.I.Checking) st += "  · 连接中";
+                    else if (Updater.I.ServerOnline) st += "  · 在线";
+                    else if (Updater.I.LastError.Length > 0) st += "  · 离线";
+                }
+                _serverState.text = st;
+            }
+            if (_verText != null) _verText.text = "BUILD " + Application.version;
 
             if (_localIpText != null)
             {
@@ -430,9 +495,18 @@ namespace BBL
 
         void SetStatus(string s) { if (_status != null) _status.text = s; }
 
+        float _uiRefresh;
+
         void Update()
         {
             if (GameRoot.I == null) return;
+
+            _uiRefresh -= Time.deltaTime;
+            if (_uiRefresh <= 0f)
+            {
+                _uiRefresh = 1f;
+                RefreshTexts();
+            }
 
             if (_updateBtn != null && Updater.I != null)
             {
