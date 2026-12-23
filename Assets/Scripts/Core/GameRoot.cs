@@ -103,6 +103,7 @@ namespace BBL
             if (_map == null) _map = gameObject.AddComponent<MapGenerator>();
             if (GetComponent<Fx>() == null) gameObject.AddComponent<Fx>();
             Sfx.Init(gameObject);
+            if (GetComponent<Updater>() == null) gameObject.AddComponent<Updater>();
 
             _input = GetComponent<LocalInput>();
             if (_input == null) _input = gameObject.AddComponent<LocalInput>();
@@ -121,6 +122,7 @@ namespace BBL
             Hud.SetVisible(false);
             Menu.Show();
             CreateMenuCamera();
+            if (Updater.I != null) Updater.I.Check();
         }
 
         // ==================================================================

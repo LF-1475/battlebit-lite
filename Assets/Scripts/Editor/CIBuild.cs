@@ -102,7 +102,10 @@ namespace BBL.EditorTools
             string run = System.Environment.GetEnvironmentVariable("GITHUB_RUN_NUMBER");
             int code;
             if (int.TryParse(run, out code) && code > 0)
+            {
                 PlayerSettings.Android.bundleVersionCode = code;
+                PlayerSettings.bundleVersion = "1.0." + code;
+            }
 
             Debug.Log("[BBL] 固定签名已启用 alias=" + alias + " keystore=" + ks +
                       " versionCode=" + PlayerSettings.Android.bundleVersionCode);

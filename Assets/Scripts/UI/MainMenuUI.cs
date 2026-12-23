@@ -26,6 +26,8 @@ namespace BBL
         Text _gyroText;
         Text _scanResult;
         InputField _serverField;
+        Button _updateBtn;
+        Text _updateLabel;
         Text _localIpText;
         readonly List<string> _ips = new List<string>();
 
@@ -60,6 +62,13 @@ namespace BBL
             float y = 30f;
             const float step = 74f;
             Vector2 size = new Vector2(320f, 58f);
+
+            Button ub = UIFactory.Btn(_root, "发现新版本", new Vector2(1f, 1f), new Vector2(-170f, -40f),
+                                     new Vector2(310f, 48f), () => { if (Updater.I != null) Updater.I.OpenDownload(); },
+                                     new Color(0.2f, 0.45f, 0.28f, 0.97f));
+            _updateBtn = ub;
+            _updateLabel = ub.GetComponentInChildren<Text>();
+            _updateBtn.gameObject.SetActive(false);
 
             UIFactory.Btn(_root, "单人战役", new Vector2(0.5f, 0.5f), new Vector2(CX - 330f, y), size, OnSolo);
             y -= step;
@@ -431,6 +440,14 @@ namespace BBL
         void Update()
         {
             if (GameRoot.I == null) return;
+
+            if (_updateBtn != null && Updater.I != null)
+            {
+                bool show = Updater.I.UpdateAvailable;
+                if (_updateBtn.gameObject.activeSelf != show) _updateBtn.gameObject.SetActive(show);
+                if (show && _updateLabel != null)
+                    _updateLabel.text = "发现新版本 " + Updater.I.LatestVersion + "  ·  点击更新";
+            }
 
             if (_status != null)
             {
