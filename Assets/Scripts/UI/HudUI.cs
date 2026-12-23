@@ -24,6 +24,11 @@ namespace BBL
 
         Image _hpFill;
         Image _hitMarker;
+        RectTransform _radarRoot;
+        Image[] _radarDots;
+        const int RadarDotCount = 12;
+        const float RadarRadius = 62f;
+        const float RadarRange = 45f;
         Image _scopeMask;
         RectTransform _scopeCross;
         RectTransform _redDotRoot;
@@ -67,6 +72,7 @@ namespace BBL
                                        Vector2.zero, new Vector2(44f, 44f));
             _hitMarker.sprite = UITex.Ring();
             _hitMarker.type = Image.Type.Simple;
+            _hitMarker.raycastTarget = false;
 
             // ---------------- 开镜光学 ----------------
             _scopeMask = UIFactory.FullScreen(_root, "scopeMask", Color.white);
@@ -118,17 +124,47 @@ namespace BBL
                 _dmgBase.Add(Vector2.zero);
             }
 
+            // ---------------- 战术雷达 ----------------
+            _radarRoot = UIFactory.Rect(_root, "radar", new Vector2(1f, 1f), new Vector2(0.5f, 0.5f),
+                                        new Vector2(-92f, -180f), new Vector2(150f, 150f));
+            Image radarBg = _radarRoot.gameObject.AddComponent<Image>();
+            radarBg.sprite = UITex.Circle();
+            radarBg.type = Image.Type.Simple;
+            radarBg.color = new Color(0.04f, 0.06f, 0.05f, 0.62f);
+            radarBg.raycastTarget = false;
+
+            Image rring = UIFactory.Box(_radarRoot, "ring", new Color(0.36f, 0.52f, 0.42f, 0.55f),
+                                        new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(150f, 150f));
+            rring.sprite = UITex.Ring();
+            rring.type = Image.Type.Simple;
+
+            Image rself = UIFactory.Box(_radarRoot, "self", UITheme.Accent, new Vector2(0.5f, 0.5f),
+                                        Vector2.zero, new Vector2(7f, 7f));
+            rself.sprite = UITex.Circle();
+            rself.type = Image.Type.Simple;
+
+            _radarDots = new Image[RadarDotCount];
+            for (int i = 0; i < RadarDotCount; i++)
+            {
+                Image d = UIFactory.Box(_radarRoot, "dot" + i, Color.clear, new Vector2(0.5f, 0.5f),
+                                        Vector2.zero, new Vector2(8f, 8f));
+                d.sprite = UITex.Circle();
+                d.type = Image.Type.Simple;
+                d.gameObject.SetActive(false);
+                _radarDots[i] = d;
+            }
+
             // 左下血量
             RectTransform hpPanel = UIFactory.Rect(_root, "hpPanel", new Vector2(0f, 0f), new Vector2(0f, 0f),
                                                    new Vector2(24f, 24f), new Vector2(300f, 90f));
             Image hpBgImg = UIFactory.Box(hpPanel, "hpBarBg", new Color(0.12f, 0.14f, 0.17f, 0.92f),
                           new Vector2(0f, 0f), new Vector2(8f, 34f), new Vector2(260f, 22f));
-            hpBgImg.sprite = UITex.Rounded(0.5f);
+            hpBgImg.sprite = UITex.CutCorner(0.35f);
             hpBgImg.type = Image.Type.Sliced;
 
             _hpFill = UIFactory.Box(hpPanel, "hpFill", new Color(0.36f, 0.85f, 0.48f, 1f),
                                     new Vector2(0f, 0f), new Vector2(8f, 34f), new Vector2(260f, 22f));
-            _hpFill.sprite = UITex.Rounded(0.5f);
+            _hpFill.sprite = UITex.CutCorner(0.35f);
             _hpFill.type = Image.Type.Sliced;
             _hpFill.rectTransform.pivot = new Vector2(0f, 0.5f);
 
@@ -139,9 +175,9 @@ namespace BBL
             RectTransform ammoPanel = UIFactory.Rect(_root, "ammoPanel", new Vector2(1f, 0f), new Vector2(1f, 0f),
                                                      new Vector2(-24f, 24f), new Vector2(320f, 110f));
             Image ammoBg = ammoPanel.gameObject.AddComponent<Image>();
-            ammoBg.sprite = UITex.Rounded(0.25f);
+            ammoBg.sprite = UITex.CutCorner(0.12f);
             ammoBg.type = Image.Type.Sliced;
-            ammoBg.color = new Color(0f, 0f, 0f, 0.28f);
+            ammoBg.color = UITheme.Panel;
             ammoBg.raycastTarget = false;
             _ammo = UIFactory.Label(ammoPanel, "mag", "30", 54, Color.white, new Vector2(1f, 0f),
                                     new Vector2(-96f, 40f), new Vector2(160f, 70f), TextAnchor.MiddleRight);
@@ -174,7 +210,7 @@ namespace BBL
                                        new Vector2(-24f, -22f), new Vector2(180f, 24f), TextAnchor.MiddleRight);
 
             UIFactory.Btn(_root, "菜单", new Vector2(1f, 1f), new Vector2(-70f, -52f), new Vector2(110f, 40f),
-                          () => { if (GameRoot.I != null) GameRoot.I.LeaveToMenu(); });
+                          () => { if (GameRoot.I != null) GameRoot.I.ShowPause(); }, UITheme.PanelHi);
 
             UIFactory.Btn(_root, "键位", new Vector2(1f, 1f), new Vector2(-196f, -52f), new Vector2(110f, 40f),
                           ToggleButtonLayout);
@@ -359,6 +395,31 @@ namespace BBL
             if (_fpsText != null)
             {
                 _fpsText.text = Mathf.RoundToInt(GameRoot.I.Fps) + " FPS";
+            }
+
+            // ---------------- 雷达刷新 ----------------
+            if (_radarRoot != null && _radarDots != null)
+            {
+                int di = 0;
+                for (int i = 0; i < GameRoot.I.Actors.Count && di < RadarDotCount; i++)
+                {
+                    PlayerActor a = GameRoot.I.Actors[i];
+                    if (a == null || a == me || !a.IsAlive) continue;
+
+                    Vector3 d = a.transform.position - me.transform.position;
+                    Vector2 p = new Vector2(d.x, d.z) / RadarRange * RadarRadius;
+                    if (p.sqrMagnitude > RadarRadius * RadarRadius) continue;
+
+                    Image dot = _radarDots[di++];
+                    dot.gameObject.SetActive(true);
+                    dot.rectTransform.anchoredPosition = p;
+                    dot.color = a.Team == me.Team ? UITheme.Cyan : UITheme.Danger;
+                }
+                for (int i = di; i < RadarDotCount; i++)
+                {
+                    if (_radarDots[i] != null && _radarDots[i].gameObject.activeSelf)
+                        _radarDots[i].gameObject.SetActive(false);
+                }
             }
 
             // ---------------- 开镜光学显隐 ----------------

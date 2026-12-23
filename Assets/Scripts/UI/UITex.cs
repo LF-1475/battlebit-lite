@@ -204,6 +204,68 @@ namespace BBL
             });
         }
 
+        /// <summary>切角矩形（斜切几何），九宫格拉伸。用于按钮与面板。</summary>
+        public static Sprite CutCorner(float cut01)
+        {
+            string k = "cut" + Mathf.RoundToInt(cut01 * 100f);
+            return Cached(k, () =>
+            {
+                int S = 64;
+                Texture2D t = new Texture2D(S, S, TextureFormat.RGBA32, false);
+                t.wrapMode = TextureWrapMode.Clamp;
+                t.filterMode = FilterMode.Bilinear;
+                float c = Mathf.Clamp(cut01, 0.02f, 0.45f) * S;
+                Color32[] px = new Color32[S * S];
+                for (int y = 0; y < S; y++)
+                {
+                    for (int x = 0; x < S; x++)
+                    {
+                        float fx = x + 0.5f, fy = y + 0.5f;
+                        float dx = Mathf.Min(fx, S - fx);
+                        float dy = Mathf.Min(fy, S - fy);
+                        float a = 1f;
+                        if (dx < c && dy < c)
+                        {
+                            float d = (dx + dy - c) * 0.70710678f;
+                            a = Mathf.Clamp01(d + 0.5f);
+                        }
+                        px[y * S + x] = new Color32(255, 255, 255, (byte)(a * 255f));
+                    }
+                }
+                t.SetPixels32(px);
+                t.Apply();
+                Sprite sp = Sprite.Create(t, new Rect(0, 0, S, S), new Vector2(0.5f, 0.5f), 100f, 0,
+                                          SpriteMeshType.FullRect, new Vector4(c, c, c, c));
+                sp.name = k;
+                return sp;
+            });
+        }
+
+        /// <summary>45° 斜纹底纹（面板装饰，低透明度）。</summary>
+        public static Sprite Stripe()
+        {
+            return Cached("stripe", () =>
+            {
+                int S = 32;
+                Texture2D t = new Texture2D(S, S, TextureFormat.RGBA32, false);
+                t.wrapMode = TextureWrapMode.Repeat;
+                t.filterMode = FilterMode.Bilinear;
+                Color32[] px = new Color32[S * S];
+                for (int y = 0; y < S; y++)
+                    for (int x = 0; x < S; x++)
+                    {
+                        int v = (x + y) % 8;
+                        byte a = (byte)(v < 2 ? 255 : 0);
+                        px[y * S + x] = new Color32(255, 255, 255, a);
+                    }
+                t.SetPixels32(px);
+                t.Apply();
+                Sprite sp = Sprite.Create(t, new Rect(0, 0, S, S), new Vector2(0.5f, 0.5f), 100f);
+                sp.name = "stripe";
+                return sp;
+            });
+        }
+
         static int ColorKey(Color c)
         {
             return (Mathf.RoundToInt(c.r * 255f) << 24) | (Mathf.RoundToInt(c.g * 255f) << 16) |

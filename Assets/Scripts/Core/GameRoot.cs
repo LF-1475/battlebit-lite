@@ -66,6 +66,8 @@ namespace BBL
         public MainMenuUI Menu;
         public HudUI Hud;
         public MobileControls Controls;
+        public PauseMenu Pause;
+        public bool Paused { get; private set; }
 
         NetHost _host;
         NetClient _client;
@@ -116,6 +118,7 @@ namespace BBL
             Menu = MainMenuUI.Create();
             Hud = HudUI.Create();
             Controls = MobileControls.Create();
+            Pause = PauseMenu.Create();
 
             _input.Mobile = Controls;
             Controls.SetActive(false);
@@ -143,9 +146,12 @@ namespace BBL
 
             if (!InMatch) return;
 
+            if (Input.GetKeyDown(KeyCode.Escape) && !Paused && Pause != null && !Pause.IsOpen)
+                ShowPause();
+
             float dt = Mathf.Min(raw, 0.1f);
 
-            _input.Collect();
+            if (!Paused) _input.Collect();
 
             if (_host != null) _host.Poll(Time.time);
             if (_client != null) _client.Poll(Time.time);
@@ -424,8 +430,23 @@ namespace BBL
             }
         }
 
+        public void ShowPause()
+        {
+            if (Paused) return;
+            Paused = true;
+            if (Pause != null) Pause.Show();
+        }
+
+        public void HidePause()
+        {
+            Paused = false;
+            if (Pause != null) Pause.Hide();
+        }
+
         public void LeaveToMenu()
         {
+            Paused = false;
+            if (Pause != null) Pause.Hide();
             CleanupWorld();
             Mode = GameMode.Menu;
             if (Hud != null) Hud.SetVisible(false);
@@ -677,6 +698,8 @@ namespace BBL
             LastError = "连不上主机：确认两台在同一 Wi-Fi、主机没开防火墙隔离、且端口 " + Port + " 的 UDP 没被拦";
             NetStatus = LastError;
             StopNetwork();
+            Paused = false;
+            if (Pause != null) Pause.Hide();
             CleanupWorld();
             Mode = GameMode.Menu;
             if (Hud != null) Hud.SetVisible(false);

@@ -95,6 +95,7 @@ namespace BBL
             RectTransform rt = Rect(parent, name, anchor, new Vector2(0.5f, 0.5f), pos, boxSize);
             Text t = rt.gameObject.AddComponent<Text>();
             t.font = Lib.UIFont;
+            t.fontStyle = FontStyle.Bold;
             t.text = text;
             t.fontSize = size;
             t.color = color;
@@ -121,13 +122,21 @@ namespace BBL
             RectTransform rt = Rect(parent, "btn_" + label, anchor, new Vector2(0.5f, 0.5f), pos, size);
 
             Image bg = rt.gameObject.AddComponent<Image>();
-            bg.sprite = UITex.Rounded(0.3f);
+            bg.sprite = UITex.CutCorner(UITheme.Cut);
             bg.type = Image.Type.Sliced;
             bg.color = tint;
 
             Outline ol = rt.gameObject.AddComponent<Outline>();
-            ol.effectColor = new Color(1f, 1f, 1f, 0.08f);
+            ol.effectColor = UITheme.Stroke;
             ol.effectDistance = new Vector2(1f, -1f);
+
+            // 左侧标识条
+            Image bar = UIFactory.Box(rt, "bar", UITheme.Accent, new Vector2(0f, 0.5f), new Vector2(3f, 0f),
+                                      new Vector2(3f, 0f));
+            bar.rectTransform.anchorMin = new Vector2(0f, 0f);
+            bar.rectTransform.anchorMax = new Vector2(0f, 1f);
+            bar.rectTransform.sizeDelta = new Vector2(3f, -14f);
+            bar.rectTransform.anchoredPosition = new Vector2(3f, 0f);
 
             Button b = rt.gameObject.AddComponent<Button>();
             b.targetGraphic = bg;
@@ -139,8 +148,9 @@ namespace BBL
             cb.fadeDuration = 0.06f;
             b.colors = cb;
 
-            Text t = Label(rt, "label", label, 24, Color.white, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero,
-                           TextAnchor.MiddleCenter);
+            Text t = Label(rt, "label", label, UITheme.FsH2, UITheme.Text, new Vector2(0.5f, 0.5f), Vector2.zero,
+                           Vector2.zero, TextAnchor.MiddleCenter);
+            t.fontStyle = FontStyle.Bold;
             Fill(t.rectTransform, 4f);
             Shadow sh = t.gameObject.AddComponent<Shadow>();
             sh.effectColor = new Color(0f, 0f, 0f, 0.55f);
