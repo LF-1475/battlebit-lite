@@ -45,16 +45,25 @@ namespace BBL
         }
 
         /// <summary>向公网中继声明自己是房主（用监听端口发出，源地址才一致）。</summary>
-        public void RegisterTo(string serverIp, int port)
+        public void RegisterTo(string serverIp, int port, string roomName)
         {
             IPAddress addr;
             if (!IPAddress.TryParse(serverIp, out addr)) return;
             try
             {
-                byte[] pkt = new byte[NetChannel.HeaderSize + 1];
-                pkt[NetChannel.HeaderSize] = 250;   // 中继约定的注册标记
+                string nm = string.IsNullOrEmpty(roomName) ? "房主" : roomName;
+                byte[] nb = System.Text.Encoding.UTF8.GetBytes(nm);
+                int nl = Mathf.Min(nb.Length, 32);
+
+                byte[] pkt = new byte[NetChannel.HeaderSize + 1 + 1 + nl + 2];
+                pkt[NetChannel.HeaderSize] = 250;          // REGISTER
+                pkt[NetChannel.HeaderSize + 1] = (byte)nl;
+                for (int i = 0; i < nl; i++) pkt[NetChannel.HeaderSize + 2 + i] = nb[i];
+                pkt[pkt.Length - 2] = (byte)(port & 0xFF);
+                pkt[pkt.Length - 1] = (byte)((port >> 8) & 0xFF);
+
                 _sock.Send(pkt, pkt.Length, new IPEndPoint(addr, port));
-                UnityEngine.Debug.Log("[BBL] 已向中继注册: " + serverIp + ":" + port);
+                UnityEngine.Debug.Log("[BBL] 已向中继注册房间: " + nm + " → " + serverIp + ":" + port);
             }
             catch (Exception e)
             {

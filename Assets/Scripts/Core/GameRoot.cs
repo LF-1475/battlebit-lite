@@ -35,6 +35,7 @@ namespace BBL
         /// <summary>网络诊断文本，直接显示在 HUD 顶部。</summary>
         public string NetStatus = "";
         NetSocket _scanSock;
+        NetSocket _roomSock;
         public readonly List<string> FoundRooms = new List<string>();
         public readonly List<string> FoundIps = new List<string>();
         public bool Scanning;
@@ -126,6 +127,7 @@ namespace BBL
         void Update()
         {
             PollScan();
+            PollRoomList();
             float raw = Time.deltaTime;
             if (raw <= 0f) raw = 0.016f;
             _fpsAccum += raw;
@@ -270,7 +272,7 @@ namespace BBL
             }
 
             if (!string.IsNullOrEmpty(GameConfig.ServerIP))
-                _host.RegisterTo(GameConfig.ServerIP, Port);
+                _host.RegisterTo(GameConfig.ServerIP, Port, RoomName);
 
             WaitingForOpponent = true;
             EnterMatchUI();
@@ -366,6 +368,57 @@ namespace BBL
             {
                 Scanning = false;
                 NetStatus = FoundRooms.Count > 0 ? ("找到 " + FoundRooms.Count + " 个房间") : "没搜到房间（确认主机已建房且同 Wi-Fi）";
+            }
+        }
+
+        /// <summary>向公网中继查询当前房间列表。</summary>
+        public void QueryRooms()
+        {
+            string ip = GameConfig.ServerIP;
+            if (string.IsNullOrEmpty(ip)) { NetStatus = "先在设置里填公网中继服务器地址"; return; }
+            IPAddress addr;
+            if (!IPAddress.TryParse(ip, out addr)) { NetStatus = "服务器地址格式不对"; return; }
+
+            if (_roomSock == null)
+            {
+                _roomSock = new NetSocket();
+                string err;
+                if (!_roomSock.Open(0, true, out err)) { NetStatus = "查询失败：" + err; return; }
+            }
+
+            byte[] pkt = new byte[10];
+            pkt[9] = 251;
+            _roomSock.Send(pkt, pkt.Length, new IPEndPoint(addr, Port));
+
+            FoundRooms.Clear();
+            Scanning = true;
+            _scanUntil = Time.time + 3f;
+            NetStatus = "正在查询房间列表…";
+        }
+
+        void PollRoomList()
+        {
+            if (_roomSock == null) return;
+            byte[] d;
+            IPEndPoint from;
+            while (_roomSock.TryRecv(out d, out from))
+            {
+                if (d.Length <= 10 || d[9] != 252) continue;
+                int count = d[10];
+                int pos = 11;
+                for (int i = 0; i < count && pos + 1 < d.Length; i++)
+                {
+                    int nl = d[pos++];
+                    if (pos + nl + 2 > d.Length) break;
+                    string name = System.Text.Encoding.UTF8.GetString(d, pos, nl);
+                    pos += nl;
+                    int port = d[pos] | (d[pos + 1] << 8);
+                    pos += 2;
+                    FoundRooms.Add(name + "  ·  " + from.Address + " : " + port);
+                    FoundIps.Add(from.Address.ToString());
+                }
+                Scanning = false;
+                NetStatus = FoundRooms.Count > 0 ? ("找到 " + FoundRooms.Count + " 个房间") : "当前没有房间";
             }
         }
 

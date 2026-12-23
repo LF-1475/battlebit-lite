@@ -101,8 +101,10 @@ namespace BBL
                                            new Vector2(0f, -10f), new Vector2(420f, 54f));
             _ipField.text = "192.168.1.100";
 
-            UIFactory.Btn(_joinPanel, "搜索局域网", new Vector2(0.5f, 0.5f), new Vector2(0f, -70f),
+            UIFactory.Btn(_joinPanel, "搜索局域网", new Vector2(0.5f, 0.5f), new Vector2(-130f, -70f),
                           new Vector2(200f, 48f), OnScanLan);
+            UIFactory.Btn(_joinPanel, "刷新房间列表", new Vector2(0.5f, 0.5f), new Vector2(130f, -70f),
+                          new Vector2(200f, 48f), OnRefreshRooms);
 
             _scanResult = UIFactory.Label(_joinPanel, "scan", "", 17, new Color(0.75f, 0.9f, 1f),
                                           new Vector2(0.5f, 0.5f), new Vector2(0f, -120f), new Vector2(560f, 60f),
@@ -202,6 +204,13 @@ namespace BBL
         void OnJoinOpen()
         {
             _joinPanel.gameObject.SetActive(true);
+        }
+
+        void OnRefreshRooms()
+        {
+            if (GameRoot.I == null) return;
+            GameRoot.I.QueryRooms();
+            if (_scanResult != null) _scanResult.text = "正在查询…";
         }
 
         void OnScanLan()
@@ -381,13 +390,13 @@ namespace BBL
                 if (GameRoot.I.FoundRooms.Count > 0)
                 {
                     string txt = "";
-                    for (int i = 0; i < GameRoot.I.FoundRooms.Count && i < 3; i++) txt += GameRoot.I.FoundRooms[i] + "\n";
+                    for (int i = 0; i < GameRoot.I.FoundRooms.Count && i < 4; i++) txt += GameRoot.I.FoundRooms[i] + "\n";
                     _scanResult.text = txt;
                     if (_ipField != null && !string.IsNullOrEmpty(GameRoot.I.FoundIps[0]))
                         _ipField.text = GameRoot.I.FoundIps[0];
                 }
-                else if (!GameRoot.I.Scanning && _scanResult.text == "搜索中…")
-                    _scanResult.text = "没搜到房间：确认主机已创建房间、两台在同一 Wi-Fi";
+                else if (!GameRoot.I.Scanning && (_scanResult.text == "搜索中…" || _scanResult.text == "正在查询…"))
+                    _scanResult.text = "没搜到房间：确认主机已创建房间、两台在同一 Wi-Fi 或中继已配置";
             }
 
             if (_gyroText != null)
