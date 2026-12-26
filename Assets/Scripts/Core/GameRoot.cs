@@ -642,7 +642,9 @@ namespace BBL
                     LastError = r.Str();
                     StopNetwork();
                     Mode = GameMode.Menu;
+                    if (Pause != null) Pause.Hide();
                     if (Hud != null) Hud.SetVisible(false);
+                    if (Controls != null) Controls.SetActive(false);
                     if (Menu != null) Menu.Show();
                     break;
 
@@ -701,7 +703,7 @@ namespace BBL
 
         void OnClientDisconnected()
         {
-            LastError = "连不上主机：确认两台在同一 Wi-Fi、主机没开防火墙隔离、且端口 " + Port + " 的 UDP 没被拦";
+            LastError = "未找到房主：先让另一台设备点「创建房间」，再点「一键连接」";
             NetStatus = LastError;
             StopNetwork();
             Paused = false;

@@ -20,7 +20,7 @@ namespace BBL
             cs.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             cs.referenceResolution = new Vector2(1280f, 720f);
             cs.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
-            cs.matchWidthOrHeight = 0.5f;
+            cs.matchWidthOrHeight = 1f;   // 以高度为基准：超宽屏下 720 布局不会被上下裁掉
 
             go.AddComponent<GraphicRaycaster>();
             EnsureEventSystem();

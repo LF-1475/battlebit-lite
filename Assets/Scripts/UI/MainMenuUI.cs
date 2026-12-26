@@ -84,7 +84,7 @@ namespace BBL
 
             // 右侧信息面板
             RectTransform info = UIFactory.Rect(_root, "info", new Vector2(1f, 0.5f), new Vector2(1f, 0.5f),
-                                                new Vector2(-24f, 0f), new Vector2(360f, 430f));
+                                                new Vector2(-24f, 0f), new Vector2(360f, 470f));
             Image ibg = info.gameObject.AddComponent<Image>();
             ibg.sprite = UITex.CutCorner(0.08f);
             ibg.type = Image.Type.Sliced;
@@ -97,18 +97,19 @@ namespace BBL
             UIFactory.Label(info, "ih", "服务器", 22, UITheme.Text, new Vector2(0f, 1f), new Vector2(28f, -18f),
                             new Vector2(200f, 30f), TextAnchor.UpperLeft);
 
-            _serverState = UIFactory.Label(info, "srv", "", 17, UITheme.TextDim, new Vector2(0f, 1f),
-                                           new Vector2(24f, -56f), new Vector2(310f, 26f), TextAnchor.UpperLeft);
-            UIFactory.Box(info, "div", UITheme.Divider, new Vector2(0.5f, 1f), new Vector2(0f, -90f),
+            _serverState = UIFactory.Label(info, "srv", "", 16, UITheme.TextDim, new Vector2(0f, 1f),
+                                           new Vector2(24f, -52f), new Vector2(312f, 48f), TextAnchor.UpperLeft);
+            UIFactory.Box(info, "div", UITheme.Divider, new Vector2(0.5f, 1f), new Vector2(0f, -108f),
                           new Vector2(312f, 1f)).rectTransform.anchorMin = new Vector2(0f, 1f);
 
-            _localIpText = UIFactory.Label(info, "ip", "", 15, UITheme.TextDim, new Vector2(0f, 1f),
-                                           new Vector2(24f, -100f), new Vector2(312f, 150f), TextAnchor.UpperLeft);
+            _localIpText = UIFactory.Label(info, "ip", "", 13, UITheme.TextDim, new Vector2(0f, 1f),
+                                           new Vector2(24f, -118f), new Vector2(312f, 170f), TextAnchor.UpperLeft);
+            _localIpText.lineSpacing = 1.15f;
 
             UIFactory.Label(info, "tips",
-                            "单机 4v4 团队死斗\n联机 1v1 单挑\n中继服务器可在设置中填写\n主菜单右上角会提示新版本",
-                            15, UITheme.TextMute, new Vector2(0f, 0f), new Vector2(24f, 20f),
-                            new Vector2(312f, 130f), TextAnchor.LowerLeft);
+                            "单机 4v4 团队死斗\n联机 1v1 单挑\n中继服务器可在设置中填写",
+                            14, UITheme.TextMute, new Vector2(0f, 0f), new Vector2(24f, 16f),
+                            new Vector2(312f, 84f), TextAnchor.LowerLeft);
 
             _status = UIFactory.Label(_root, "status", "", 17, UITheme.Accent,
                                       new Vector2(0.5f, 0f), new Vector2(0f, 46f), new Vector2(1100f, 30f),
@@ -537,6 +538,13 @@ namespace BBL
 
         public void Show()
         {
+            // 主菜单必须独占屏幕：强制关掉对局 HUD、触控层与暂停层
+            if (GameRoot.I != null)
+            {
+                if (GameRoot.I.Hud != null) GameRoot.I.Hud.SetVisible(false);
+                if (GameRoot.I.Controls != null) GameRoot.I.Controls.SetActive(false);
+                if (GameRoot.I.Pause != null) GameRoot.I.Pause.Hide();
+            }
             if (_canvas != null) _canvas.gameObject.SetActive(true);
             RefreshTexts();
             if (Updater.I != null) Updater.I.Check();
